@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/MinLL/SkyrimNet-GamePlugin/releases"><img alt="Download" src="https://img.shields.io/badge/Download-latest%20release-2ea44f"></a>
+  <a href="https://github.com/FatelessAI/SkyrimNet-GamePlugin/releases"><img alt="Download" src="https://img.shields.io/badge/Download-latest%20release-2ea44f"></a>
   <a href="https://fateless.ai"><img alt="fateless.ai" src="https://img.shields.io/badge/by-fateless.ai-8a5cf6"></a>
   <a href="https://discord.gg/gHHS7HpJS9"><img alt="Discord" src="https://img.shields.io/badge/Chat-on%20Discord-7289DA?logo=discord&logoColor=white"></a>
   <a href="https://www.youtube.com/@SkyrimNet"><img alt="YouTube" src="https://img.shields.io/badge/Watch-on%20YouTube-FF0000?logo=youtube&logoColor=white"></a>
@@ -82,7 +82,7 @@ You can mix these. For example, use Fateless for dialogue and a local engine for
 
 ### Install
 
-1. **Download** the latest release from [GitHub Releases](https://github.com/MinLL/SkyrimNet-GamePlugin/releases).
+1. **Download** the latest release from [GitHub Releases](https://github.com/FatelessAI/SkyrimNet-GamePlugin/releases).
 2. **Install** it with your mod manager (Mod Organizer 2, Vortex, ...), along with the [requirements](#requirements).
 3. **Enable** `SkyrimNet.esp` in your load order.
 4. **Launch** the game through SKSE and open [localhost:8080](http://localhost:8080) in your browser.
@@ -129,7 +129,7 @@ SkyrimNet's modder API has a growing ecosystem. Two major mods built on it:
 
 ## For modders and developers
 
-- **Example plugins:** [SkyrimNet-ExamplePlugin](https://github.com/MinLL/SkyrimNet-ExamplePlugin) has small, complete Papyrus and C++ plugins to clone and build from.
+- **Example plugins:** [SkyrimNet-ExamplePlugin](https://github.com/FatelessAI/SkyrimNet-ExamplePlugin) has small, complete Papyrus and C++ plugins to clone and build from.
 - **Modding guides:** [docs/modding](docs/modding) covers actions, triggers, prompts and mod integration.
 - **APIs:** the Papyrus API (`SkyrimNetApi`), the C++ API in [CppAPI](CppAPI), and an MCP server for AI tools. See [docs/FEATURES.md](docs/FEATURES.md#modder-api).
 - **Contributing:** [CONTRIBUTING.md](CONTRIBUTING.md), including how to build this repository.

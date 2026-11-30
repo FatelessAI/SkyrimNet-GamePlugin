@@ -25,4 +25,4 @@
 
 ## Licensing
 
-- [ ] I have read [CONTRIBUTING.md](https://github.com/MinLL/SkyrimNet-GamePlugin/blob/main/CONTRIBUTING.md) and license this contribution under its terms
+- [ ] I have read [CONTRIBUTING.md](https://github.com/FatelessAI/SkyrimNet-GamePlugin/blob/main/CONTRIBUTING.md) and license this contribution under its terms
