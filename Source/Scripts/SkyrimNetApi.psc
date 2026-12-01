@@ -312,8 +312,8 @@ int function SendCustomDecisionToLLM(String templateName, String contextJson, \
 ; If targetActor is specified, the speaker will address that specific target
 ; If targetActor is not specified, the speaker will address everyone nearby (general announcement)
 ; 
-; Special behavior: If content is empty (""), the event will be registered as a short-lived (ephemeral) event
-; that appears in scene context but does not persist to the database. This is useful for triggering
+; Special behavior: If content is empty (""), the event is registered as an ephemeral event that is not saved
+; and adds no scene-context entry; the originator is still asked to speak. This is useful for triggering
 ; immediate responses without cluttering event history.
 ; 
 ; Examples:
@@ -697,6 +697,11 @@ int function TriggerToggleWhisperMode() Global Native
 ;   or a bound key
 ; Returns 0 on success, 1 on failure
 int function TriggerToggleDashboard() Global Native
+
+; Toggles the Magelight wheel through the same path as the wheel hotkey (used by the
+; wheel spell). Returns false without doing anything when Magelight is not the UI
+; host, so the caller can open the UIExtensions wheel instead.
+bool function TriggerWheelMenu() Global Native
 
 ; Tell the dashboard's input sink which key/button currently toggles the
 ; dashboard (the in-game hotkey's keycode), so it can close the dashboard while
