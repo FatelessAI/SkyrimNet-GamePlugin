@@ -3,8 +3,15 @@
     {% if _profile or render_mode == "dialogue_target" %}
         ## Appearance & Physical State
     {% endif %}
-    {% if has_omnisight_description("actor", actorUUID) %}
-        {{ get_omnisight_description("actor", actorUUID) }}
+    {# One resolution per prompt: the capture that describes them now, and how it relates to what they wear #}
+    {% set _look = get_appearance_state(actorUUID) %}
+    {% if length(_look.description) > 0 %}
+        {{ _look.description }}
+        {% if _look.stand_in == "nude" %}
+        This description shows {{ decnpc(actorUUID).name }} with nothing on.{% if render_mode != "bio_appearance" %} What {{ decnpc(actorUUID).name }} wears now is listed under Worn Equipment.{% endif %}
+        {% else if _look.stand_in == "other_clothes" %}
+        This description shows {{ decnpc(actorUUID).name }} in other clothes.{% if render_mode != "bio_appearance" %} What {{ decnpc(actorUUID).name }} wears now is listed under Worn Equipment.{% endif %}
+        {% endif %}
     {% else %}
         {% set appearance_form = get_appearance_form(actorUUID) %}
         {% if length(appearance_form) > 0 %}
