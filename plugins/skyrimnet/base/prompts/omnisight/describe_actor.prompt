@@ -21,11 +21,6 @@
     {% if length(default(outfit_pieces, "")) > 0 %}
     **Pieces (a hint for identifying what you see, NOT a list to copy; names are often mod names and can mislead):** {{ outfit_pieces }}
     {% endif %}
-    {% if length(default(reference_appearance, "")) > 0 %}
-    **Reference (an earlier description of this same person, in other clothes):** {{ reference_appearance }}
-
-    Keep their face, eyes, hair, skin, build and apparent age as the reference has them, unless the images clearly show a change (hair cut or worn differently, war paint, a new scar). Describe the clothes only from the images. If a helmet, hood or mask hides the face, say that it is hidden and do not describe it from the reference: nobody looking at them can see it.
-    {% endif %}
     {% endif %}
     {% if not omnisight_captures_equipment and not outfit_mode %}{% set actor_equipment = get_worn_equipment(actorUUID) %}{% set tempered_items = get_tempered_items(actorUUID) %}{% if actor_equipment and length(actor_equipment) > 0 %}
     **Worn equipment (a hint for identifying what you see, NOT a list to copy; names are often mod names and can mislead, so describe the shape you see, not the name):**
