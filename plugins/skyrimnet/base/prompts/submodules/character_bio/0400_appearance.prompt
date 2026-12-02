@@ -8,7 +8,7 @@
     {% if length(_look.description) > 0 %}
         {{ _look.description }}
         {% if _look.stand_in %}
-        This description shows {{ decnpc(actorUUID).name }} in other clothes{% if not _look.wardrobe and render_mode != "bio_appearance" %}; what they wear now is listed under Worn Equipment{% endif %}.
+        This description shows {{ decnpc(actorUUID).name }} in other clothes{% if render_mode != "bio_appearance" %}; what they wear now is listed under Worn Equipment{% endif %}.
         {% endif %}
     {% else %}
         {% set appearance_form = get_appearance_form(actorUUID) %}

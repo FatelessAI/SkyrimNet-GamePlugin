@@ -62,6 +62,7 @@ No OmniSight description for {{ actorName }}.
 - Variant worn now: {{ look.current }}
 - Variant read: {{ look.variant }}
 - Stand-in: {{ look.stand_in }}
+- Covers the outfit worn now: {{ look.covers_outfit }}
 
 ---
 

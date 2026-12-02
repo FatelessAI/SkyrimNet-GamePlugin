@@ -1,4 +1,4 @@
-{# Worn Equipment, by name. With the outfit wardrobe on, the appearance already describes the outfit worn now, so only what an outfit leaves out is listed: what is in their hands, a shield, amulets and rings. #}
+{# Worn Equipment, by name. When the appearance is a capture of the outfit worn now (the outfit wardrobe), it already describes the armor, so only what an outfit leaves out is listed: what is in their hands, a shield, amulets and rings. Without one (no capture yet, or a stand-in in other clothes), everything worn is listed. #}
 {% set _show_equipment = false %}
 {% if render_mode == "full" or render_mode == "thoughts" or render_mode == "transform" or render_mode == "equipment" %}
     {% set _show_equipment = true %}
@@ -10,13 +10,13 @@
     {% endif %}
 {% endif %}
 {% if _show_equipment %}
-    {% set _wardrobe = get_appearance_state(_wearer).wardrobe %}
+    {% set _covers = get_appearance_state(_wearer).covers_outfit %}
     {% set _equipment = get_worn_equipment(_wearer) %}
     {% set _tempered = get_tempered_items(_wearer) %}
     {% set _outside_outfit = ["leftHand", "rightHand", "shield", "neck", "finger"] %}
-    {# With the wardrobe on, a piece in any other slot is part of the outfit, whatever else it covers (a cuirass that fills the amulet slot) #}
+    {# With such a capture, a piece in any other slot is part of the outfit, whatever else it covers (a cuirass that fills the amulet slot) #}
     {% set _outfit_ids = [] %}
-    {% if _wardrobe %}
+    {% if _covers %}
         {% for slot, item in _equipment %}
             {% if not (item.equipment_slot in _outside_outfit) %}
                 {% set _outfit_ids = append(_outfit_ids, item.formID) %}
