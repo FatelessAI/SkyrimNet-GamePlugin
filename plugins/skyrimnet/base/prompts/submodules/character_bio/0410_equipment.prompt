@@ -1,78 +1,51 @@
+{# Worn Equipment, by name. With the outfit wardrobe on, the appearance already describes the outfit worn now, so only what an outfit leaves out is listed: what is in their hands, a shield, amulets and rings. #}
+{% set _show_equipment = false %}
 {% if render_mode == "full" or render_mode == "thoughts" or render_mode == "transform" or render_mode == "equipment" %}
-    ### Worn Equipment
-    {# When the appearance describes the outfit worn now (the outfit wardrobe), armor is listed by name only; weapons, shields, amulets and rings are not part of the outfit and keep their own descriptions #}
-    {% set _look = get_appearance_state(actorUUID) %}{% set covers_outfit = _look.covers_outfit %}
-    {% set npc_equipment = get_worn_equipment(actorUUID) %}
-    {% set tempered_items = get_tempered_items(actorUUID) %}
-    {% set listed = [] %}
-    {% for slot, item in npc_equipment %}
-        {% set always_listed = (item.equipment_slot == "leftHand" or item.equipment_slot == "rightHand") and (default(item.type, "") == "spell" or (default(item.type, "") == "weapon" and not (default(item.weaponType, -1) in [5, 6, 7, 9]))) %}
-        {% if is_item_enabled(item.formID) and (always_listed or index(listed, item.formID) == -1) %}
-            {# Try OmniSight name/description (gender-aware) first, then fall back to item customization #}
-            {% set omnisight_name = get_item_name_for_wearer(item.formID, actorUUID) %}
-            {% set omnisight_desc = get_item_description_for_wearer(item.formID, actorUUID) %}
-            {% if length(omnisight_name) > 0 %}
-                {% set item_name = omnisight_name %}
-            {% else %}
-                {% set item_name = get_item_name(item.formID) %}
-            {% endif %}
-            {% if length(omnisight_desc) > 0 %}
-                {% set item_desc = omnisight_desc %}
-            {% else %}
-                {% set item_desc = get_item_description(item.formID) %}
-            {% endif %}
-            {% set quality = "" %}
-            {% for t in tempered_items %}
-                {% if t.formID == item.formID and isString(t.quality) and length(t.quality) > 0 %}
-                    {% set quality = t.quality %}
-                {% endif %}
-            {% endfor %}
-            {% if item.equipment_slot == "leftHand" or item.equipment_slot == "rightHand" %}
-                - {% if length(item_desc) > 0 %}{{ item_name }}{% if isString(quality) and length(quality) > 0 %} [{{ quality }}]{% endif %} - {{ item_desc }}{% else %}**{{ item.equipment_slot }}**: {{ item_name }}{% if isString(quality) and length(quality) > 0 %} [{{ quality }}]{% endif %}{% endif %} {% if has_weapon_drawn(actorUUID) %}(drawn){% else %}(sheathed){% endif %}
-            {% else %}
-                - {% if length(item_desc) > 0 and (not covers_outfit or item.equipment_slot == "neck" or item.equipment_slot == "finger" or item.equipment_slot == "shield") %}{{ item_name }}{% if isString(quality) and length(quality) > 0 %} [{{ quality }}]{% endif %} - {{ item_desc }}{% else %}**{{ item.slot_body_area }}**: {{ item_name }}{% if isString(quality) and length(quality) > 0 %} [{{ quality }}]{% endif %}{% endif %}
-            {% endif %} {# end left hand / right hand check #}
-            {% set listed = append(listed, item.formID) %}
-        {% endif %}{# end is item enabled #}
-    {% endfor %}
-{% endif %} {# End render_mode check #}
-
-{% if render_mode == "dialogue_target" %}
+    {% set _show_equipment = true %}
+    {% set _wearer = actorUUID %}
+{% else if render_mode == "dialogue_target" %}
     {% if responseTarget and responseTarget.UUID != 0 %}
-        ### Worn Equipment
-        {% set _look_target = get_appearance_state(responseTarget.UUID) %}{% set covers_outfit = _look_target.covers_outfit %}
-        {% set target_equipment = get_worn_equipment(responseTarget.UUID) %}
-        {% set tempered_items = get_tempered_items(responseTarget.UUID) %}
-        {% set listed = [] %}
-        {% for slot, item in target_equipment %}
-            {% set always_listed = (item.equipment_slot == "leftHand" or item.equipment_slot == "rightHand") and (default(item.type, "") == "spell" or (default(item.type, "") == "weapon" and not (default(item.weaponType, -1) in [5, 6, 7, 9]))) %}
-            {% if is_item_enabled(item.formID) and (always_listed or index(listed, item.formID) == -1) %}
-                {# Try OmniSight name/description (gender-aware) first, then fall back to item customization #}
-                {% set omnisight_name = get_item_name_for_wearer(item.formID, responseTarget.UUID) %}
-                {% set omnisight_desc = get_item_description_for_wearer(item.formID, responseTarget.UUID) %}
-                {% if length(omnisight_name) > 0 %}
-                    {% set item_name = omnisight_name %}
-                {% else %}
-                    {% set item_name = get_item_name(item.formID) %}
-                {% endif %}
-                {% if length(omnisight_desc) > 0 %}
-                    {% set item_desc = omnisight_desc %}
-                {% else %}
-                    {% set item_desc = get_item_description(item.formID) %}
-                {% endif %}
-                {% set quality = "" %}
-                {% for t in tempered_items %}
-                    {% if t.formID == item.formID and isString(t.quality) and length(t.quality) > 0 %}
-                        {% set quality = t.quality %}
-                    {% endif %}
-                {% endfor %}
-                {% if item.equipment_slot == "leftHand" or item.equipment_slot == "rightHand" %}
-                    - {% if length(item_desc) > 0 %}{{ item_name }}{% if isString(quality) and length(quality) > 0 %} [{{ quality }}]{% endif %} - {{ item_desc }}{% else %}**{{ item.equipment_slot }}**: {{ item_name }}{% if isString(quality) and length(quality) > 0 %} [{{ quality }}]{% endif %}{% endif %} {% if has_weapon_drawn(responseTarget.UUID) %}(drawn){% else %}(sheathed){% endif %}
-                {% else %}
-                    - {% if length(item_desc) > 0 and (not covers_outfit or item.equipment_slot == "neck" or item.equipment_slot == "finger" or item.equipment_slot == "shield") %}{{ item_name }}{% if isString(quality) and length(quality) > 0 %} [{{ quality }}]{% endif %} - {{ item_desc }}{% else %}**{{ item.slot_body_area }}**: {{ item_name }}{% if isString(quality) and length(quality) > 0 %} [{{ quality }}]{% endif %}{% endif %}
-                {% endif %} {# end left hand / right hand check #}
-                {% set listed = append(listed, item.formID) %}
-            {% endif %}{# end is item enabled #}
+        {% set _show_equipment = true %}
+        {% set _wearer = responseTarget.UUID %}
+    {% endif %}
+{% endif %}
+{% if _show_equipment %}
+    {% set _wardrobe = get_appearance_state(_wearer).wardrobe %}
+    {% set _equipment = get_worn_equipment(_wearer) %}
+    {% set _tempered = get_tempered_items(_wearer) %}
+    {% set _outside_outfit = ["leftHand", "rightHand", "shield", "neck", "finger"] %}
+    {# With the wardrobe on, a piece in any other slot is part of the outfit, whatever else it covers (a cuirass that fills the amulet slot) #}
+    {% set _outfit_ids = [] %}
+    {% if _wardrobe %}
+        {% for slot, item in _equipment %}
+            {% if not (item.equipment_slot in _outside_outfit) %}
+                {% set _outfit_ids = append(_outfit_ids, item.formID) %}
+            {% endif %}
         {% endfor %}
     {% endif %}
-{% endif %} {# end render mode check #}
+    {% set _shown = [] %}
+    {% set _listed = [] %}
+    {% for slot, item in _equipment %}
+        {# A spell or a one-handed weapon in each hand is two items; a bow or a two-handed weapon is one #}
+        {% set _each_hand = (item.equipment_slot == "leftHand" or item.equipment_slot == "rightHand") and (default(item.type, "") == "spell" or (default(item.type, "") == "weapon" and not (default(item.weaponType, -1) in [5, 6, 7, 9]))) %}
+        {% if is_item_enabled(item.formID) and index(_outfit_ids, item.formID) == -1 and (_each_hand or index(_listed, item.formID) == -1) %}
+            {% set _shown = append(_shown, item) %}
+            {% set _listed = append(_listed, item.formID) %}
+        {% endif %}
+    {% endfor %}
+    {% if length(_shown) > 0 %}
+        {% set _drawn = has_weapon_drawn(_wearer) %}
+        ### Worn Equipment
+        {% for item in _shown %}
+            {% set _hand = item.equipment_slot == "leftHand" or item.equipment_slot == "rightHand" %}
+            {% set _desc = get_item_description(item.formID) %}
+            {% set _quality = "" %}
+            {% for t in _tempered %}
+                {% if t.formID == item.formID and isString(t.quality) and length(t.quality) > 0 %}
+                    {% set _quality = t.quality %}
+                {% endif %}
+            {% endfor %}
+            - **{% if _hand %}{{ item.equipment_slot }}{% else %}{{ item.slot_body_area }}{% endif %}**: {{ get_item_name(item.formID) }}{% if length(_quality) > 0 %} [{{ _quality }}]{% endif %}{% if length(_desc) > 0 %} - {{ _desc }}{% endif %}{% if _hand %} {% if _drawn %}(drawn){% else %}(sheathed){% endif %}{% endif %}
+        {% endfor %}
+    {% endif %}
+{% endif %}
