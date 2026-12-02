@@ -11,6 +11,7 @@
     { "id": "min.skyrimnet-prompts-cache-enabled", "below": "2.0.0" }
   ],
   "pins": [
-    "prompts/submodules/user_final_instructions/0750_embedded_actions.prompt"
+    "prompts/submodules/user_final_instructions/0750_embedded_actions.prompt",
+    "prompts/submodules/character_bio/0410_equipment.prompt"
   ]
 }
