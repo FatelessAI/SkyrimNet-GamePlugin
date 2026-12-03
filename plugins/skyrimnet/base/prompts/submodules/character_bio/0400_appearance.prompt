@@ -1,0 +1,20 @@
+{% set _profile = render_mode == "stable" or render_mode == "thoughts" or render_mode == "transform" or (render_mode == "full" and not default(stable_split, false)) %}
+{% if _profile or render_mode == "dialogue_target" or render_mode == "bio_appearance" %}
+    {% if _profile or render_mode == "dialogue_target" %}
+        ## Appearance & Physical State
+    {% endif %}
+    {# One resolution per prompt: the capture that describes them now; stand_in when it shows them in other clothes #}
+    {% set _look = get_appearance_state(actorUUID) %}
+    {% if length(_look.description) > 0 %}
+        {{ _look.description }}
+        {% if _look.stand_in %}
+        This description shows {{ decnpc(actorUUID).name }} in other clothes{% if render_mode != "bio_appearance" %}; what they wear now is listed under Worn Equipment{% endif %}.
+        {% endif %}
+    {% else %}
+        {% set appearance_form = get_appearance_form(actorUUID) %}
+        {% if length(appearance_form) > 0 %}
+        {{ decnpc(actorUUID).name }} is currently in {{ lower(appearance_form) }} form.
+        {% endif %}
+        {% block appearance %}{% endblock %}
+    {% endif %}
+{% endif %}

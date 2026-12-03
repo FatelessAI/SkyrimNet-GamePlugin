@@ -67,13 +67,11 @@ body:
       label: TTS Provider
       description: "Which text-to-speech engine are you using? (Check your tts_config.yaml)"
       options:
-        - Piper (local, default)
-        - PocketTTS (local)
+        - PocketTTS (local, default)
         - XTTS (remote/local server)
         - ElevenLabs (cloud)
         - Zonos (remote/local server)
         - Chatterbox (remote/local server)
-        - Kokoro (narrator only)
         - Inworld
         - Not sure
     validations:
@@ -105,7 +103,8 @@ body:
       label: Game Version
       options:
         - SE (1.5.97)
-        - AE (1.6.1170+)
+        - AE (1.6.x, up to 1.6.1170)
+        - AE (1.7.99 / 1.7.104)
         - VR
         - GOG
         - Other
@@ -172,3 +171,6 @@ body:
       description: "Screenshots, crash logs, web UI screenshots, config snippets, etc."
     validations:
       required: false
+  - type: markdown
+    attributes:
+      value: "Anything you submit here (text, prompts, code) is licensed to Fateless.Ai under [CONTRIBUTING.md](https://github.com/FatelessAI/SkyrimNet-GamePlugin/blob/main/CONTRIBUTING.md)."

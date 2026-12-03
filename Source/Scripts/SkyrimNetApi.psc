@@ -1,3 +1,7 @@
+; SPDX-License-Identifier: MIT
+; Copyright (c) 2025-2026 Fateless.Ai. SkyrimNet's plugin API is MIT licensed: compile against it in any
+; mod, open or closed source. SkyrimNet itself is not open source.
+
 Scriptname SkyrimNetApi
 
 
@@ -114,30 +118,98 @@ int function PurgeDialogue(bool abDeferToCurrentFinished = false) Global Native
 ; --- Package Management ---
 ; -----------------------------------------------------------------------------
 
+; packageName is a SkyrimNet friendly name (TalkToPlayer, TalkToNPC, FollowPlayer) or the EditorID of any
+; Package form in the load order. Names match case-insensitively. Rows are per actor: registering a name the
+; actor already has overwrites that row (last writer wins); a registration with no owner keeps the owner of a
+; row that is not listed, and any other change of owner sends the previous owner SkyrimNet_OnPackageRemoved
+; (reason "replaced") for its row. The one exception: a listed row whose owner set removable false (see
+; ListPackage) belongs to that owner, so a registration or listing of its name by anyone else, or with no
+; owner, is refused and changes nothing.
+; A priority of -1 means the configured default (package.defaultPriority). The highest priority among an
+; actor's SkyrimNet packages and mirrored ActorUtil overrides wins (SkyrimNet saves its copy of the ActorUtil
+; overrides with the game; in a save from an older SkyrimNet it is empty until each mod adds its override
+; again).
+
 ; Register a package to be applied to an actor
-; This registers the package internally in SkyrimNet so that its lifecycle is tracked and managed, 
-; and then calls RegisterPackage on the SkyrimNetInternal script.
+; This registers the package internally in SkyrimNet so that its lifecycle is tracked and managed.
+; The row has no owner and ignores the package's conditions. Returns 0 even when the package could not be
+; applied (use RegisterPackageEx for the result); -1 for a None actor.
 int function RegisterPackage(Actor akActor, String packageName, int priority, int flags, bool isPersistent) Global Native
 
-; Remove a package from an actor
+; Register a package with an owner, a display name and, optionally, the package's own conditions.
+; - owner: your mod's name (max 64 bytes, '|' becomes '_'). If another owner already registered the same
+;   package on this actor, its row is overwritten (a warning is logged).
+; - displayName: shown on the SkyrimNet Package Manager page instead of the package name (max 96 bytes).
+; - checkConditions: true = the package only wins while its own conditions are true for the actor.
+; - flags are stored at the configured default.
+; While the actor is held (HoldPackages), the package is stored, not applied, and this returns 2; its form is
+; checked when the hold ends (an unknown package is then dropped with reason "missing").
+; Sends SkyrimNet_OnPackageAdded when a new row is created.
+; Returns 1 applied, 2 stored while the actor is held, 0 failed (unknown package, player or invalid actor,
+; another owner's locked listed row), -1 None actor.
+int function RegisterPackageEx(Actor akActor, String packageName, int priority, bool isPersistent, String owner, String displayName, bool checkConditions) Global Native
+
+; Remove a package from an actor (any owner; not a listed row whose owner set removable false).
+; Returns 0, or -1 for a None actor.
 int function UnregisterPackage(Actor akActor, String packageName) Global Native
+
+; Remove a package only if its row belongs to owner (case-insensitive; "" matches only a row without an owner).
+; Returns 1 removed, 0 not found or owned by someone else, -1 None actor.
+int function UnregisterPackageEx(Actor akActor, String packageName, String owner) Global Native
+
+; List a package your mod runs itself (a quest alias package, a scene) on the SkyrimNet Package Manager page.
+; SkyrimNet never applies or stops it; it only shows the row, saves it with the game and counts it in HasPackage.
+; packageName is an id you pick (it need not be a package form); owner is required (your mod's name).
+; - removable true: the page's Remove (and Remove all, ClearAllPackages, another mod's UnregisterPackage) drops
+;   the row and sends SkyrimNet_OnPackageRemoved; stop the package yourself when you hear it.
+; - removable false: only your own UnregisterPackageEx (same owner), the actor's death or a load drop removes it.
+; - isPersistent false: the row is dropped when a save loads (SkyrimNet_OnPackageRemoved, reason "load"); list
+;   it again after a load. True: it is saved with the game.
+; A hold (HoldPackages) never covers a listed row. Call it again to update the display name or flag. A
+; same-name registration by anyone replaces a removable row (last writer wins; see above); a row with
+; removable false only you can replace.
+; Returns 1 listed, 0 refused (no name or owner, invalid or player actor, another owner's row with removable
+; false), -1 None actor.
+int function ListPackage(Actor akActor, String packageName, String owner, String displayName, bool removable, bool isPersistent) Global Native
+
+; The owner of the actor's row for packageName; "" when the row has no owner or there is no row.
+String function GetPackageOwner(Actor akActor, String packageName) Global Native
+
+; Hold an actor's SkyrimNet packages for owner (your mod's name, required), e.g. for the length of your own
+; scene: every row SkyrimNet tracks for the actor stops applying but stays registered, and every package
+; registered for the actor (SkyrimNet's own dialogue packages included) is stored instead of applied. Holds
+; are owned: the actor stays held while ANY holder remains, and each mod releases only its own hold, so two
+; mods holding the same actor never end each other's. PapyrusUtil ActorUtil overrides and listed rows are not
+; touched. A hold survives saves. Death clears it (you get SkyrimNet_OnPackagesReleased with reason "death"),
+; and the player can end every hold from the Package Manager page (reason "webui"). Holding again is harmless.
+; Sends SkyrimNet_OnPackagesHeld. Returns the number of rows held, or -1 (None actor, player, no owner).
+int function HoldPackages(Actor akActor, String owner) Global Native
+
+; End owner's hold. When no other mod holds the actor, every held package is re-applied. Sends
+; SkyrimNet_OnPackagesReleased when owner was a holder. Returns the number of packages re-applied (0 while
+; another holder remains, or when owner held nothing).
+int function ReleaseHeldPackages(Actor akActor, String owner) Global Native
+
+; True while any mod holds the actor (owner ""), or while owner does.
+bool function IsHoldingPackages(Actor akActor, String owner = "") Global Native
 
 ; Schedule a delayed package removal
 int function ScheduleDelayedPackageRemoval(Actor akActor, String packageName, int delaySeconds) Global Native
 
-; Clear all packages applied to an actor
+; Clear all packages applied to an actor (any owner; not a listed row whose owner set removable false). A hold
+; stays in place.
 int function ClearAllPackages(Actor akActor) Global Native
 
-; Clear all packages that SkyrimNet is managing
+; Clear all packages that SkyrimNet is managing. Holds stay in place.
 int function ClearAllPackagesGlobally() Global Native
 
 ; Cancel any pending package removal tasks for an actor
 int function CancelPendingPackageTasks(Actor akActor) Global Native
 
-; Check if an actor currently has a specific skyrimnet package applied
+; Check if an actor currently has a specific skyrimnet package registered (1 / 0); held packages count
 int function HasPackage(Actor akActor, String packageName) Global Native
 
-; Re-apply all SkyrimNet packages to an actor
+; Re-apply all SkyrimNet packages to an actor, except held ones. Returns the number re-applied, -1 on error.
 int function ReinforcePackages(Actor akActor) Global Native
 
 ; -----------------------------------------------------------------------------
@@ -180,6 +252,53 @@ int function ReinforcePackages(Actor akActor) Global Native
 int function SendCustomPromptToLLM(String promptName, String variant, String contextJson, \
                                   Quest callbackQuest, String callbackScriptName, String callbackFunctionName) Global Native
 
+; Ask the decision model a typed question and receive a callback with the answer
+;
+; Use this instead of SendCustomPromptToLLM when the answer is a pick from fixed options, a yes/no, or
+; a score: you get the option key and its probability, with no reply text to parse. The template is a
+; decision template ([ state ] / [ question <id> choice|score|noul ] / [ criteria ] blocks, see
+; docs/modding/WORKFLOW_PROMPTS.md) that your mod ships under prompts/decisions/.
+;
+; Parameters:
+;   templateName        - Path under prompts/decisions/ without .prompt (e.g., "my_mod/is_hostile")
+;   contextJson         - JSON object string with template variables, or "" for none
+;   callbackQuest       - The quest containing the callback script (typically GetOwningQuest())
+;   callbackScriptName  - Name of the script attached to the quest
+;   callbackFunctionName - Name of the callback function to invoke
+;
+; Returns:
+;   1 on success (task queued)
+;   -1 if templateName is empty
+;   -2 if callback parameters are empty/null
+;   -3 if LLM configuration failed
+;
+; The callback function signature should be:
+;   Function OnDecision(String answer, String resultJson, int success)
+;   - answer: the answer to the FIRST question in your template, ready to compare:
+;       the chosen option key (choice), "true" or "false" (noul), or the score (score). "" on failure.
+;     For a one-question template this is all you need.
+;   - success 1: resultJson holds, per question id in your template:
+;       "<id>"            - the chosen option key (choice), the score (score), or the probability of yes (noul)
+;       "<id>.confidence" - the model's confidence, when it sent one
+;       "<id>.p.<option>" - the probability of each of the three likeliest options, when it sent them
+;     plus "model" (the model build that answered). Don't name a question "model", "error" or "message".
+;   - success 0: resultJson is {"error": code, "message": text}. Codes:
+;       no_decisions_route - the user has no decision provider set up; nothing was sent. Fall back to
+;                            SendCustomPromptToLLM if you need an answer anyway.
+;       ai_disabled, template_failed, interface_failed, request_failed, cancelled, exception
+;
+; Example usage, with a template prompts/decisions/my_mod/is_hostile.prompt that declares
+; [ question hostile choice ] with criteria keys yes / no:
+;   SkyrimNetApi.SendCustomDecisionToLLM("my_mod/is_hostile", "{\"npcName\":\"Lydia\"}", GetOwningQuest(), "MyQuestScript", "OnHostileDecision")
+;
+;   Function OnHostileDecision(String answer, String resultJson, int success)
+;       If answer == "yes"
+;           float p = SkyrimNetApi.GetJsonFloat(resultJson, "hostile.p.yes", 0.0) ; optional: how sure
+;       EndIf
+;   EndFunction
+int function SendCustomDecisionToLLM(String templateName, String contextJson, \
+                                     Quest callbackQuest, String callbackScriptName, String callbackFunctionName) Global Native
+
 ; Register a direct narration event that forces the LLM to respond to a factual event
 ; This function creates an event that NPCs will respond to as established fact, such as:
 ; - "A tree fell over in the forest"
@@ -193,8 +312,8 @@ int function SendCustomPromptToLLM(String promptName, String variant, String con
 ; If targetActor is specified, the speaker will address that specific target
 ; If targetActor is not specified, the speaker will address everyone nearby (general announcement)
 ; 
-; Special behavior: If content is empty (""), the event will be registered as a short-lived (ephemeral) event
-; that appears in scene context but does not persist to the database. This is useful for triggering
+; Special behavior: If content is empty (""), the event is registered as an ephemeral event that is not saved
+; and adds no scene-context entry; the originator is still asked to speak. This is useful for triggering
 ; immediate responses without cluttering event history.
 ; 
 ; Examples:
@@ -304,7 +423,7 @@ float function GetConfigFloat(String configName, String path, float defaultValue
 
 ; Utility functions to set configuration values
 ; - name: The name of the configuration section to modify. Options:
-;       game, OpenRouter, XTTS, Zonos, Piper, STT, ActorFilter, Phonetic, Hotkey, furniture, PlayerDialogue, VirtualEntities, Entity, Memory, ItemCustomization, Actions, DynamicBio, Events, VastAI, WebServer, VoiceSamples, SpellCustomization
+;       game, OpenRouter, XTTS, Zonos, PocketTTS, STT, ActorFilter, Phonetic, Hotkey, furniture, PlayerDialogue, VirtualEntities, Entity, Memory, ItemCustomization, Actions, DynamicBio, Events, VastAI, WebServer, VoiceSamples, SpellCustomization
 ; - jsonPath: The partial json, of the values to apply to the config
 bool function PatchConfig(String name, String jsonPatch) Global Native
 
@@ -522,6 +641,15 @@ int function TriggerToggleOpenMic() Global Native
 ; Functions identically to pressing the configured text input key
 int function TriggerTextInput() Global Native
 
+; --- Master Switch ---
+
+; Simulates pressing the SkyrimNet master toggle hotkey
+; - Turns all of SkyrimNet's AI on or off
+; - Shows a notification (SkyrimNet Enabled/Disabled)
+; - Starts or stops the GameMaster agent to match
+; Functions identically to pressing the configured master toggle key
+int function TriggerToggleGlobalAI() Global Native
+
 ; --- GameMaster Control Functions ---
 
 ; Simulates pressing the GameMaster toggle hotkey
@@ -569,6 +697,11 @@ int function TriggerToggleWhisperMode() Global Native
 ;   or a bound key
 ; Returns 0 on success, 1 on failure
 int function TriggerToggleDashboard() Global Native
+
+; Toggles the Magelight wheel through the same path as the wheel hotkey (used by the
+; wheel spell). Returns false without doing anything when Magelight is not the UI
+; host, so the caller can open the UIExtensions wheel instead.
+bool function TriggerWheelMenu() Global Native
 
 ; Tell the dashboard's input sink which key/button currently toggles the
 ; dashboard (the in-game hotkey's keycode), so it can close the dashboard while
@@ -678,10 +811,10 @@ int function TriggerPlayerDialogue() Global Native
 ; Sends a line of player dialogue directly to TTS, without prompting the LLM or saving to context
 int function TriggerPlayerTTS(String dialogue) Global Native
 
-; Polling API for player TTS completion (for DBVO integration)
+; True when no player line from TriggerPlayerTTS is queued or playing
 bool function IsPlayerTTSFinished() Global Native
 
-; Pre-generate TTS for silent NPC responses
+; Prepares the silent NPC reply to the open dialogue menu entry with this text
 ; Returns 0 on success, 1 on error
 int function PrepareNPCDialogue(String playerDialogueText) Global Native
 
@@ -709,8 +842,8 @@ bool function IsCppHotkeysEnabled() Global Native
 ; (when this eavesdrop toggle is on) TTS voicing of nearby NPC thoughts. The
 ; SkyrimNet_TelepathyCanonicalPerk additionally adds the player to the audience
 ; of nearby NPC-thought events so the LLM treats the character as in-fiction
-; telepathic. The eavesdrop toggle is a runtime-only atomic — it does NOT
-; persist across save/reload (resets to OFF every game load).
+; telepathic. The eavesdrop toggle is stored in the telepathy.eavesdrop config
+; value and persists across save/reload and restarts.
 
 ; Flip the eavesdrop toggle. Returns the new state (true = ON, false = OFF).
 bool function ToggleTelepathyEavesdropping() Global Native
@@ -788,30 +921,50 @@ int function TriggerSilentNarration() Global Native
 ; -----------------------------------------------------------------------------
 
 
-; Package Added
-; -------------
+; Package events
+; --------------
 ;
-; Called when a package is added to an actor through SkyrimNet
+; SKSE ModEvents with the standard (String eventName, String strArg, Float numArg, Form sender) signature.
+; sender is the actor. They are sent whether or not SkyrimNet's outbound mod events setting is on.
+; One event per package row; never for a package SkyrimNet was not tracking.
+;
+; SkyrimNet_OnPackageAdded    strArg "<packageName>||<owner>", numArg 0.
+;     A row is newly created (RegisterPackage, RegisterPackageEx, ListPackage, SkyrimNet's own dialogue packages, also
+;     while the actor is held). Not sent when an existing row is registered again.
+;
+; SkyrimNet_OnPackageRemoved  strArg "<packageName>|<reason>|<owner>", numArg = reason code.
+;     A row leaves SkyrimNet's registry. owner is "" for a row without an owner.
+;     0 "api"       UnregisterPackage, UnregisterPackageEx, or SkyrimNet's C++ removing it by name
+;     1 "webui"     removed on the SkyrimNet Package Manager page
+;     2 "clearAll"  a mod's ClearAllPackages / ClearAllPackagesGlobally (one event per row)
+;     3 "death"     the actor died
+;     4 "delayed"   a ScheduleDelayedPackageRemoval fired
+;     5 "dialogue"  SkyrimNet ended a conversation (TalkToPlayer / TalkToNPC)
+;     6 "missing"   the package form no longer exists (its plugin was removed)
+;     7 "load"      a non-persistent package saved in the save was dropped when the save loaded
+;                   (delivered once the game runs again)
+;     8 "webuiAll"  Remove all on the SkyrimNet Package Manager page (one event per row): the player's
+;                   choice, where "clearAll" is another mod's
+;     9 "replaced"  a registration of the same name by another owner took the row over (owner = the
+;                   previous owner; the package may still run, under its new owner)
+;
+; SkyrimNet_OnPackagesHeld     strArg "<owner>", numArg = rows held (HoldPackages)
+; SkyrimNet_OnPackagesReleased strArg "<owner>|api" (ReleaseHeldPackages), "<owner>|webui" (the player
+;                              released every hold on the page) or "<owner>|death" (the actor died), one
+;                              event per holder; numArg = rows re-applied (0 while another holder remains,
+;                              and on death)
+;
 ; Example:
 ;
-; RegisterForRegisterForModEvent("SkyrimNet_OnPackageAdded", "OnPackageAdded")
+; RegisterForModEvent("SkyrimNet_OnPackageRemoved", "OnSkyrimNetPackageRemoved")
 ;
-; Event OnPackageAdded(Actor akActor, Package akPackage) 
-;     ; Your code to handle the package added event
-; EndEvent
-;
-;
-;
-; Package Removed
-; -------------
-;
-; Called when a package is reemoved from an actor through SkyrimNet
-; Example:
-;
-; RegisterForRegisterForModEvent("SkyrimNet_OnPackageRemoved", "OnPackageRemoved")
-;
-; Event OnPackageRemoved(Actor akActor, Package akPackage) 
-;     ; Your code to handle the package removed event
+; Event OnSkyrimNetPackageRemoved(String eventName, String strArg, Float numArg, Form sender)
+;     Actor akActor = sender as Actor
+;     Int firstBar = StringUtil.Find(strArg, "|")
+;     String packageName = StringUtil.Substring(strArg, 0, firstBar)
+;     If numArg as Int == 3 ; death
+;         ; ...
+;     EndIf
 ; EndEvent
 ;
 
@@ -845,6 +998,40 @@ int function TriggerSilentNarration() Global Native
 int function AddWorldKnowledge(String content, String conditionExpr, bool alwaysInject, float importance, String displayName) Global Native
 
 ; -----------------------------------------------------------------------------
+; --- Named Places ---
+; -----------------------------------------------------------------------------
+
+; Named spots ("the kitchen", "upstairs", "the bar") that SkyrimNet adds to an actor's location, after its first
+; part, while they stand in one: "Breezehome, Kitchen, Hold: Whiterun". Prompts, events and memories all read that
+; string. A place is a position matched only in its own interior cell (or worldspace outdoors), within its radius and
+; 200 units up or down; the smallest containing place wins. Places are records of the content library (places/), so
+; they apply to every playthrough and a plugin can ship them; the SkyrimNet Places page lists and edits them too.
+; These functions edit the library's places, not the ones another mod sends. An edit is written in the background:
+; true means it was sent, and a refusal there is logged.
+
+; Name the spot where the player stands. radius <= 0 takes the default (350 indoors, 1500 outdoors);
+; otherwise it is clamped to 50-5000. The name is trimmed and cut to 64 bytes.
+; Returns false for a blank name, no cell, a space no plugin defines, or a place there of that name already.
+; GetPlaceId finds the new place's id once it is written.
+bool function MarkPlace(String name, float radius = 0.0) Global Native
+
+; The id of the library place akActor stands in, "" for none (or a place another mod sent).
+String function GetPlaceId(Actor akActor) Global Native
+
+; Rename a place. Returns false for an empty name or an id the library does not have.
+bool function RenamePlace(String placeId, String name) Global Native
+
+; Change a place's radius (<= 0 = the default). Returns false for an id the library does not have.
+bool function SetPlaceRadius(String placeId, float radius) Global Native
+
+; Remove a place: the player's own is deleted, a plugin's is switched off. Returns false for an id the library does
+; not have.
+bool function RemovePlace(String placeId) Global Native
+
+; The name of the place akActor stands in, "" for none (or locationAnalysis.namedPlaces off).
+String function GetPlaceName(Actor akActor) Global Native
+
+; -----------------------------------------------------------------------------
 ; --- Voice Effect Management ---
 ; -----------------------------------------------------------------------------
 
@@ -866,4 +1053,29 @@ String function GetVoiceEffect(Actor akActor) Global Native
 int function SetVoiceEffectByUUID(String asEntityUUID, String asEffectId) Global Native
 int function ClearVoiceEffectByUUID(String asEntityUUID) Global Native
 String function GetVoiceEffectByUUID(String asEntityUUID) Global Native
+
+; -----------------------------------------------------------------------------
+; --- Actor Succession / Identity Migration ---
+; -----------------------------------------------------------------------------
+
+; Record that akToActor is the successor of akFromActor (same person across a record swap or
+; dynamic 0xFF actor respawn, e.g. young child -> adult child).
+; Unions both identities in SkyrimNet's per-save identity_aliases table so memories, recent events,
+; diaries, and character profiles (static and dynamic bios) carry over to akToActor and persist
+; across save/reload and timeline reverts. Multiple stages can be chained (A -> B, then B -> C).
+; Returns 0 on success (including when already recorded; re-recording an earlier link in a chain does not rewind the live self),
+; 1 on failure (null/identical/player actors).
+int function RecordActorSuccession(Actor akFromActor, Actor akToActor) Global Native
+
+; Record that asToUuid is the successor of asFromUuid (uppercase hex UUIDs from GetEntityUUID or GetVirtualNPCUUID).
+; Works even when the earlier actor reference was already despawned/deleted or was a Virtual NPC.
+; Example lifecycle:
+;   String childUuid = SkyrimNetApi.GetEntityUUID(youngChildActor) ; cache before despawning
+;   ; ... later, after youngChildActor is despawned and adultChildActor is spawned:
+;   String adultUuid = SkyrimNetApi.GetEntityUUID(adultChildActor)
+;   SkyrimNetApi.RecordActorSuccessionByUUID(childUuid, adultUuid)
+; Returns 0 on success (including when already recorded; re-recording an earlier link in a chain does not rewind the live self),
+; 1 on failure.
+int function RecordActorSuccessionByUUID(String asFromUuid, String asToUuid) Global Native
+
 

@@ -6,17 +6,7 @@ skynet_MinAIBridge Property minAIBridge Auto Hidden
 ; -----------------------------------------------------------------------------
 ; --- The Library Part of the Library ---
 ; -----------------------------------------------------------------------------
-Faction Property factionMerchants Auto
-Faction Property factionInnkeepers Auto
-Faction Property factionStewards Auto
 Faction Property factionPlayerFollowers Auto
-
-Faction Property factionRentRoom Auto
-
-Quest Property questDialogueGeneric Auto
-Quest Property questBountyBandits Auto
-
-GlobalVariable Property globalRentRoomPrice Auto
 
 Keyword Property keywordDialogueTarget Auto
 Keyword Property keywordFollowTarget Auto
@@ -24,8 +14,6 @@ Keyword Property keywordFollowTarget Auto
 Package Property packageDialoguePlayer Auto
 Package Property packageDialogueNPC Auto
 Package Property packageFollowPlayer Auto
-
-MiscObject Property miscGold Auto
 
 Message Property msgClearHistory Auto
 Message Property msgDiaryScope Auto
@@ -48,7 +36,8 @@ Function Maintenance(skynet_MainController _skynet)
     skynet = _skynet
     RegisterActions()
     InitVRIntegrations()
-    InitDBVOIntegration()
+    ; Saves made before the dialogue voice moved into the DLL still carry this registration.
+    UnregisterForModEvent("PlayDBVOTopic")
     InitMinAIBridge()
     ResetHotkeyStates()
     InitializeInGameHotkeys()
@@ -82,16 +71,6 @@ Function RegisterActions()
         return
     endif
 
-    if !RegisterCompanionActions()
-        skynet.Fatal("Companion actions failed to register.")
-        return
-    endif
-
-    if !RegisterTavernActions()
-        skynet.Fatal("Tavern actions failed to register.")
-        return
-    endif
-
     ; DEBUG ONLY
     ; debug.notification("Actions registered.")
 EndFunction
@@ -101,12 +80,6 @@ EndFunction
 ; -----------------------------------------------------------------------------
 
 Bool Function RegisterBasicActions()
-    SkyrimNetApi.RegisterAction("OpenTrade", "Use ONLY if {{ player.name }} asks to trade and you agree to trade. Otherwise, you MUST NOT use this action.", \
-                                "SkyrimNetInternal", "OpenTrade_IsEligible", \
-                                "SkyrimNetInternal", "OpenTrade_Execute", \
-                                "", "PAPYRUS", \
-                                1, "")
-
     SkyrimNetApi.RegisterAction("AccompanyTarget", "Start accompanying {{ player.name }}. Only use this when you are sure that you want to stop what you're doing and follow {{ player.name }} to another location, and {{ player.name }} has specifically requested it.", \
                                 "SkyrimNetInternal", "StartFollow_IsEligible", \
                                 "SkyrimNetInternal", "StartFollow_Execute", \
@@ -124,102 +97,6 @@ Bool Function RegisterBasicActions()
                                 "SkyrimNetInternal", "PauseFollow_Execute", \
                                 "", "PAPYRUS", \
                                 1, "")
-    return true
-EndFunction
-
-; we reoute stuff here if it has properties we can use so we're not in the global anymore
-Bool Function OpenTrade_IsEligible(Actor akActor, string contextJson, string paramsJson)
-    if akActor.GetFactionRank(factionMerchants) == -2
-        return false
-    endif
-    return true
-EndFunction
-
-Bool Function RegisterTavernActions()
-    SkyrimNetApi.RegisterAction("RentRoom", "Rent a room out to {{ player.name }} for an amount of gold, but only if they agreed to the price beforehand", \
-                                "SkyrimNetInternal", "RentRoom_IsEligible", \
-                                "SkyrimNetInternal", "RentRoom_Execute", \
-                                "", "PAPYRUS", \
-                                1, "{\"price\": \"Int\"}")
-
-    ; SkyrimNetApi.RegisterAction("GiveBanditBounty", "Hand {{ player.name }} a bounty poster for a bounty on a bandit leader by the local jarl", \
-    ;                             "SkyrimNetInternal", "GiveBanditBounty_IsEligible", \
-    ;                             "SkyrimNetInternal", "GiveBanditBounty_Execute", \
-    ;                             "", "PAPYRUS", \
-    ;                             1, "")
-
-    return True
-EndFunction
-
-Bool Function RentRoom_IsEligible(Actor akActor)
-    if !akActor.IsInFaction(factionRentRoom) || akActor.GetActorValue("Variable09") > 0
-        return false
-    EndIf
-
-    if !(akActor as RentRoomScript)
-        return false
-    endif
-
-    return true
-EndFunction
-
-Function RentRoom_Execute(Actor akActor, string paramsJson)
-    DialogueGenericScript _dqs = (questDialogueGeneric as DialogueGenericScript)
-
-    if (!(akActor as RentRoomScript)) || (!_dqs)
-        return
-    endif
-
-    Int price = SkyrimNetApi.GetJsonInt(paramsJson, "price", Math.Floor(globalRentRoomPrice.GetValue()))
-    if skynet.playerRef.GetItemCount(miscGold) < price
-        SkyrimNetApi.DirectNarration("*" + akActor.GetDisplayName() + " complains to " + Game.GetPlayer().GetDisplayName() + " about not having enough gold for the room*", akActor, Game.GetPlayer())
-        return
-    EndIf
-
-    skynet.playerRef.RemoveItem(miscGold, price)
-    (akActor as RentRoomScript).RentRoom(_dqs)
-    return
-EndFunction
-
-; Bool Function GiveBanditBounty_IsEligible(Actor akActor)
-;     if (!akActor.IsInFaction(factionInnkeepers) && !akActor.IsInFaction(factionStewards)) || questBountyBandits.GetStageDone(10)
-;         return false
-;     EndIf
-
-;     return true
-; EndFunction
-
-; Function GiveBanditBounty_Execute(Actor akActor)
-;     questBountyBandits.SetStage(10)
-;     return
-; EndFunction
-
-
-Bool Function RegisterCompanionActions()
-    SkyrimNetApi.RegisterAction("CompanionFollow", "Start following {{ player.name }}.", \
-                                "SkyrimNetInternal", "CompanionFollow_IsEligible", \
-                                "SkyrimNetInternal", "CompanionFollow", \
-                                "", "PAPYRUS", \
-                                1, "", "", "follower")
-
-    SkyrimNetApi.RegisterAction("CompanionWait", "Wait at this location", \
-                                "SkyrimNetInternal", "CompanionWait_IsEligible", \
-                                "SkyrimNetInternal", "CompanionWait", \
-                                "", "PAPYRUS", \
-                                1, "", "", "follower")
-
-    SkyrimNetApi.RegisterAction("CompanionInventory", "Give {{ player.name }} access to your inventory", \
-                                "SkyrimNetInternal", "Companion_IsEligible", \
-                                "SkyrimNetInternal", "CompanionInventory", \
-                                "", "PAPYRUS", \
-                                1, "", "", "follower")
-
-    SkyrimNetApi.RegisterAction("CompanionGiveTask", "Let {{ player.name }} designate a task for you", \
-                                "SkyrimNetInternal", "CompanionGiveTask_IsEligible", \
-                                "SkyrimNetInternal", "CompanionGiveTask", \
-                                "", "PAPYRUS", \
-                                1, "", "", "follower")
-
     return true
 EndFunction
 
@@ -450,20 +327,6 @@ Event OnVrikInterruptDialogue(string eventName, string strArg, float numArg, For
 EndEvent
 
 ; -----------------------------------------------------------------------------
-; ---- DBVO Integration ----
-; -----------------------------------------------------------------------------
-  
-Function InitDBVOIntegration()
-    if Game.GetModByName("DBVO.esp") != 255
-        skynet.Info("DBVO.esp is active, so disabling custom DBVO integration")
-        return
-    endif
-
-    skynet.Info("Using DBVO integration")
-    RegisterForModEvent("PlayDBVOTopic", "OnPlayDBVOTopic")
-EndFunction
-
-; -----------------------------------------------------------------------------
 ; ---- MinAI Bridge Integration ----
 ; Bridges MinAI-style mod events to SkyrimNet's native API
 ; This allows mods that integrate with MinAI to also work with SkyrimNet,
@@ -483,90 +346,6 @@ Function InitMinAIBridge()
     skynet.Info("MinAI Bridge initialized")
 EndFunction
   
-; Event to intercept DBVO dialogue
-Event OnPlayDBVOTopic(string eventName, string strArg, float numArg, Form sender)
-    ; If DBVO.esp is active, don't interfere with it
-    if Game.GetModByName("DBVO.esp") != 255
-        return
-    endif
-
-    ; Check which features are enabled
-    Bool _playerTTSEnabled = SkyrimNetApi.GetConfigBool("game", "dbvo.enabled", true)
-    Bool _voiceSilentNPCs = SkyrimNetApi.GetConfigBool("game", "dbvo.voiceSilentNPCs", true)
-
-    ; If both features are disabled, proceed with vanilla behavior
-    if !_playerTTSEnabled && !_voiceSilentNPCs
-        UI.InvokeString("Dialogue Menu", "_root.DialogueMenu_mc.startTopicClickedTimer", "off")
-        return
-    endif
-
-    ; Kick off player TTS asynchronously if enabled
-    if _playerTTSEnabled
-        SkyrimNetApi.TriggerPlayerTTS(strArg)
-    endif
-
-    ; Pre-generate TTS for silent NPC responses if enabled
-    if _voiceSilentNPCs
-        SkyrimNetApi.PrepareNPCDialogue(strArg)
-    endif
-
-    ; Poll until player audio finishes playing
-    if _playerTTSEnabled
-        Float _timeout = 60.0 ; safety cap (seconds)
-        Float _elapsed = 0.0
-        Float _interval = 0.1 ; 100ms polling
-        Bool _isReady = false
-
-        while _elapsed < _timeout && !_isReady
-            if SkyrimNetApi.IsPlayerTTSFinished()
-                ; Audio has finished playing - proceed immediately
-                _isReady = true
-            else
-                Utility.WaitMenuMode(_interval)
-                _elapsed += _interval
-            endif
-        endwhile
-
-        ; Check if we timed out
-        if !_isReady
-            Debug.Notification("Warning: Player TTS timed out after " + _timeout + " seconds")
-            skynet.Warn("Player TTS timed out after " + _timeout + " seconds")
-        endif
-    endif
-
-    ; Poll until NPC dialogue (vanilla or TTS-generated) is ready to play
-    if _voiceSilentNPCs
-        ; We block here to ensure TTS is ready before starting subtitles and lip sync
-        Float _npc_dialogue_timeout = 30.0 ; timeout for TTS generation (seconds)
-        Float _npc_dialogue_elapsed = 0.0
-        Float _npc_dialogue_interval = 0.1 ; 100ms polling
-        Bool _npc_dialogue_ready = false
-
-        while _npc_dialogue_elapsed < _npc_dialogue_timeout && !_npc_dialogue_ready
-            if SkyrimNetApi.IsNPCDialogueReady()
-                _npc_dialogue_ready = true
-            else
-                Utility.WaitMenuMode(_npc_dialogue_interval)
-                _npc_dialogue_elapsed += _npc_dialogue_interval
-            endif
-        endwhile
-
-        ; Check if we timed out waiting for NPC dialogue TTS generation
-        if !_npc_dialogue_ready
-            skynet.Warn("NPC dialogue TTS generation timed out after " + _npc_dialogue_timeout + " seconds")
-        endif
-    endif
-
-    ; Wait to give a natural pause between player and NPC speech
-    if _playerTTSEnabled
-        Float _speech_break = 0.3
-        Utility.WaitMenuMode(_speech_break)
-    endif
-
-    ; Proceed with DBVO callback
-    UI.InvokeString("Dialogue Menu", "_root.DialogueMenu_mc.startTopicClickedTimer", "off")
-EndEvent
-
 ; -----------------------------------------------------------------------------
 ; --- In-Game Hotkey System ---
 ; -----------------------------------------------------------------------------

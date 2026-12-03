@@ -24,9 +24,9 @@ int optionRemoveTelepathyEavesdropSpell
 int optionAddTelepathyListenInSpell
 int optionRemoveTelepathyListenInSpell
 
-; Track current MCM page locally — workaround for save-data instances where
-; SKI_ConfigBase's `CurrentPage` auto-property backing variable
-; (`::CurrentPage_var`) fails to resolve and spams the Papyrus log.
+; Track current MCM page locally. Reading SKI_ConfigBase's `CurrentPage` used to fail
+; ("::CurrentPage_var" not found) because headers/SKI_ConfigBase.psc declared it as an
+; auto property; the header now matches SkyUI.
 string currentMcmPage = ""
 
 ; Hotkey options
@@ -759,9 +759,7 @@ event OnOptionSelect(int option)
 
     ; === Developer Page Options ===
     ; Check current page to ensure we're on the Developer page before handling
-    ; developer options. Use the script-local tracker; reading SKI_ConfigBase's
-    ; `CurrentPage` directly throws "::CurrentPage_var was not successfully looked up"
-    ; on some save-data instances.
+    ; developer options.
     elseif currentMcmPage == "Developer"
         HandleDeveloperOptionSelect(option)
     endif
@@ -838,9 +836,9 @@ function HandlePowersOptionHighlight(int option)
     elseif option == optionRemoveTelepathyCanonicalPerk
         SetInfoText("Removes Canonical Telepathy only. The basic Telepathy perk is unaffected. Your character will stop being treated as in-fiction telepathic by the LLM, and the chat overlay will no longer surface eavesdropped thoughts unless you also hold basic Telepathy.")
     elseif option == optionAddTelepathyEavesdropSpell || option == optionRemoveTelepathyEavesdropSpell
-        SetInfoText("Telepathy: Eavesdrop (Debug) is a free Lesser Power that toggles TTS voicing of nearby NPC thoughts on or off — provided for testing. The toggle resets to OFF every game load. Casting it without any Telepathy perk does nothing audible (perception is gated). For in-fiction use, prefer the Telepathy: Listen In spell below — it is an Illusion spell with a real magicka cost and 60-second duration. Note that casting Listen In and waiting it out will force eavesdropping OFF when it expires, even if you had it ON via this debug power.")
+        SetInfoText("Telepathy: Eavesdrop (Debug) is a free Lesser Power that toggles TTS voicing of nearby NPC thoughts on or off — provided for testing. The on/off state is saved in SkyrimNet's settings and carries across loads, saves and restarts; each cast flips the current state, so the first cast after loading may report OFF if it was left ON. Casting it without any Telepathy perk does nothing audible (perception is gated). For in-fiction use, prefer the Telepathy: Listen In spell below — it is an Illusion spell with a real magicka cost and 60-second duration. Note that casting Listen In and waiting it out will force eavesdropping OFF when it expires, even if you had it ON via this debug power.")
     elseif option == optionAddTelepathyListenInSpell || option == optionRemoveTelepathyListenInSpell
-        SetInfoText("Telepathy: Listen In is an instant Illusion spell (base 140 magicka, no cast time, silent, non-hostile) that activates Telepathy eavesdropping for 60 seconds. Magicka cost is discounted by standard Illusion perks (Apprentice / Adept / Novice Illusion etc.). When the duration expires, eavesdropping is forced OFF — including overriding the debug toggle if it was previously on. Voiced thoughts use the NPC's normal voice with a thought-style audio effect overlay, and subtitles wrap the thought with ~tildes~ so you can tell it apart from spoken dialogue.")
+        SetInfoText("Telepathy: Listen In is an instant Illusion spell (base 140 magicka, no cast time, silent, non-hostile) that activates Telepathy eavesdropping for 60 seconds. You also need the Telepathy or Canonical Telepathy perk (granted separately on this page); casting it without either does nothing perceptible. Magicka cost is discounted by standard Illusion perks (Apprentice / Adept / Novice Illusion etc.). When the duration expires, eavesdropping is forced OFF — including overriding the debug toggle if it was previously on. Voiced thoughts use the NPC's normal voice with a thought-style audio effect overlay, and subtitles wrap the thought with ~tildes~ so you can tell it apart from spoken dialogue.")
     endif
 
 endfunction

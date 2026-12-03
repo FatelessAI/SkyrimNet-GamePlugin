@@ -16,13 +16,18 @@ SKSE/Plugins/SkyrimNet/models/
 # Sql
 SKSE/Plugins/SkyrimNet/sql/
 
+# Deployed by the Core build (generated in Core)
+SKSE/Plugins/SkyrimNet/THIRD_PARTY_NOTICES.txt
+
 # Ignore backup files
 *~ 
 *.dll
 *.pdb
 # Ignore vscode settings
 .vscode
+SKSE/Plugins/SkyrimNet/assets/web/
 SKSE/Plugins/SkyrimNet/assets/web-new/
+
 
 skyrimse.ppj
 SkyrimSE.code-workspace
@@ -40,3 +45,7 @@ CppAPI/
 
 /external/SpriggitCLI-*
 Build_Config_Local.ps1
+# Build output: BuildRelease deploys the assembled content library into the mod dir
+SKSE/Plugins/SkyrimNet/library/
+SKSE/Plugins/SkyrimNet/overlay/
+SKSE/Plugins/SkyrimNet/saves/
