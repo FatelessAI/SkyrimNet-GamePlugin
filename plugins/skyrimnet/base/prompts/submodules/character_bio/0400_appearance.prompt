@@ -3,14 +3,12 @@
     {% if _profile or render_mode == "dialogue_target" %}
         ## Appearance & Physical State
     {% endif %}
-    {# One resolution per prompt: the capture that describes them now, and how it relates to what they wear #}
+    {# One resolution per prompt: the capture that describes them now; stand_in when it shows them in other clothes #}
     {% set _look = get_appearance_state(actorUUID) %}
     {% if length(_look.description) > 0 %}
         {{ _look.description }}
-        {% if _look.stand_in == "nude" %}
-        This description shows {{ decnpc(actorUUID).name }} with nothing on.{% if render_mode != "bio_appearance" %} What {{ decnpc(actorUUID).name }} wears now is listed under Worn Equipment.{% endif %}
-        {% else if _look.stand_in == "other_clothes" %}
-        This description shows {{ decnpc(actorUUID).name }} in other clothes.{% if render_mode != "bio_appearance" %} What {{ decnpc(actorUUID).name }} wears now is listed under Worn Equipment.{% endif %}
+        {% if _look.stand_in %}
+        This description shows {{ decnpc(actorUUID).name }} in other clothes{% if render_mode != "bio_appearance" %}; what they wear now is listed under Worn Equipment{% endif %}.
         {% endif %}
     {% else %}
         {% set appearance_form = get_appearance_form(actorUUID) %}
