@@ -312,8 +312,8 @@ int function SendCustomDecisionToLLM(String templateName, String contextJson, \
 ; If targetActor is specified, the speaker will address that specific target
 ; If targetActor is not specified, the speaker will address everyone nearby (general announcement)
 ; 
-; Special behavior: If content is empty (""), the event will be registered as a short-lived (ephemeral) event
-; that appears in scene context but does not persist to the database. This is useful for triggering
+; Special behavior: If content is empty (""), the event is registered as an ephemeral event that is not saved
+; and adds no scene-context entry; the originator is still asked to speak. This is useful for triggering
 ; immediate responses without cluttering event history.
 ; 
 ; Examples:

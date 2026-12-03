@@ -56,6 +56,14 @@ No current scene capture available.
 No OmniSight description for {{ actorName }}.
 {% endif %}
 
+**get_appearance_state():**
+{% set look = get_appearance_state(actorUUID) %}
+- Wardrobe on: {{ look.wardrobe }}
+- Variant worn now: {{ look.current }}
+- Variant read: {{ look.variant }}
+- Stand-in: {{ look.stand_in }}
+- Covers the outfit worn now: {{ look.covers_outfit }}
+
 ---
 
 ### Test 4: OmniSight - Positional Information
@@ -87,9 +95,8 @@ Visible NPCs (with line of sight): {{ length(visibleNPCs) }}
 
 ---
 
-### Test 5: OmniSight - Item Descriptions
+### Test 5: Item Customization
 
-**Item Description Functions:**
 {# Using Iron Sword FormID as example - 77495 decimal (0x00012EB7 hex) #}
 {% set ironSwordFormID = 77495 %}
 
@@ -101,22 +108,8 @@ Visible NPCs (with line of sight): {{ length(visibleNPCs) }}
 - Enabled: {{ itemCustom.enabled }}
 - Has Custom Name: {{ itemCustom.hasCustomName }}
 - Has Custom Description: {{ itemCustom.hasCustomDescription }}
-- Has OmniSight Description: {{ itemCustom.hasOmniSightDescription }}
 - Plugin: {{ itemCustom.plugin }}
 - Base FormID: {{ itemCustom.baseFormID }}
-
-**has_item_description_for_wearer():**
-- Iron Sword for {{ actorName }}: {% if has_item_description_for_wearer(ironSwordFormID, actorUUID) %}✓ YES{% else %}✗ NO{% endif %}
-
-**get_item_description_for_wearer():**
-{% if has_item_description_for_wearer(ironSwordFormID, actorUUID) %}
-{{ get_item_description_for_wearer(ironSwordFormID, actorUUID) }}
-{% else %}
-No gender-specific description available.
-{% endif %}
-
-**get_item_name_for_wearer():**
-{{ get_item_name_for_wearer(ironSwordFormID, actorUUID) }}
 
 ---
 

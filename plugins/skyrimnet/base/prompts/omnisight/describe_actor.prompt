@@ -4,6 +4,8 @@
     **Character:** {{race}} {{gender}} (race as recorded in the game; read coloring, skin tone, and features from the image, not from the race)
     {# an empty string is truthy in Inja: test the length #}
     {% set beast = length(default(appearance_form, "")) > 0 %}
+    {# the outfit wardrobe: this capture is of the character in one outfit #}
+    {% set outfit_mode = default(appearance_outfit, false) %}
     {% if beast %}
     **Form:** this character is transformed: they are in {{ lower(appearance_form) }} form. Describe the form as it looks now, the shape others see and know them by while the transformation lasts, not the person underneath. Anything it wears (a vampire lord's robes, jewelry) is part of the form.
     {% endif %}
@@ -14,7 +16,13 @@
     {% if default(capture_source, "screen") == "render" %}
     **Rendering:** the images are clean renders of the character alone on a plain grey ground, lit by the renderer, standing in an idle pose with a neutral face and no weapons drawn. The ground, pose, face and light are the renderer's, not theirs: describe the person and what they wear, not the setting, their mood or their stance.
     {% endif %}
-    {% if not omnisight_captures_equipment %}{% set actor_equipment = get_worn_equipment(actorUUID) %}{% set tempered_items = get_tempered_items(actorUUID) %}{% if actor_equipment and length(actor_equipment) > 0 %}
+    {% if outfit_mode %}
+    **Outfit:** these images show the character in one of their outfits. Describe the person and everything they wear as a whole. Leave out rings, amulets, a shield and any weapon: those change without the outfit changing and are described elsewhere. Circlets, earrings and anything worn on the face are part of the outfit.
+    {% if length(default(outfit_pieces, "")) > 0 %}
+    **Pieces (a hint for identifying what you see, NOT a list to copy; names are often mod names and can mislead):** {{ outfit_pieces }}
+    {% endif %}
+    {% endif %}
+    {% if not outfit_mode %}{% set actor_equipment = get_worn_equipment(actorUUID) %}{% set tempered_items = get_tempered_items(actorUUID) %}{% if actor_equipment and length(actor_equipment) > 0 %}
     **Worn equipment (a hint for identifying what you see, NOT a list to copy; names are often mod names and can mislead, so describe the shape you see, not the name):**
     {% for slot, item in actor_equipment %}{% if is_item_enabled(item.formID) %}{% set quality = "" %}{% for t in tempered_items %}{% if t.formID == item.formID and isString(t.quality) and length(t.quality) > 0 %}{% set quality = t.quality %}{% endif %}{% endfor %}    - {{ default(item.slot_body_area, "Weapon/shield (check where it actually is: hand, hip, or back)") }}: {{ get_item_name(item.formID) }}{% if isString(quality) and length(quality) > 0 %} [{{ quality }}]{% endif %}
     {% endif %}{% endfor %}{% endif %}{% endif %}
@@ -33,8 +41,7 @@
     - The hair: how it is actually worn (a single braid over one shoulder, bangs swept across one eye, loose, shaved sides) and its real length
     - Anything that contradicts the race or the gear list: trust the image, not the label
     - Coverage, region by region: chest, midriff, hips and groin, thighs, arms. For each, is it armored, clothed, or bare skin? Note cutouts, gaps between plates, straps over bare skin, and anything worn in an unusual or revealing way
-    {% if not omnisight_captures_equipment %}- Where gear actually is: a shield slung on the back is not a shield held in the hand; leave out listed items you cannot see
-    {% endif %}
+    - Where gear actually is: a shield slung on the back is not a shield held in the hand; leave out listed items you cannot see
     {% endif %}
 
     **STEP 2 - WRITE (2-3 short paragraphs, 180-260 words, no headers):**
@@ -46,7 +53,7 @@
     {% else %}
     **Paragraph 1 - First impression, face and hair.** Open with one sentence giving the overall impression this person makes at a glance, built from what is visible: apparent age, the overall look their face, build and gear give them (delicate, rugged, ornate, battle-worn, barely dressed for a fight), and the single most striking thing about them. Say it plainly; no stock phrases such as "cuts a figure". Then the face and hair, most distinctive first: bone structure, eyes, brows, mouth, hair and anything worn on the head.
 
-    **Paragraph 2 - Body{% if not omnisight_captures_equipment %} and outfit{% endif %}.** Build, height impression, skin tone and texture, and every visible marking: scars, tattoos, war paint, freckles, birthmarks.{% if not omnisight_captures_equipment %} Then the outfit as a whole: what kind of person dresses like this, its materials and colors, its condition (polished, battered, mismatched, ornate), and exactly where it stops: name the bare areas plainly ("the jerkin is sleeveless, leaving both arms bare to the shoulder, and the skirt is slit to mid-thigh"). Where the armor is matters as much as what it is, and a revealing cut is often the first thing people notice, so lead with it when it is. Describe what the gear LOOKS like; use the equipment names only to tell you what you are looking at, and do not repeat mod or item names (write "a round hide-faced shield on her back", not "an Alik'r shield").{% endif %}
+    **Paragraph 2 - Body and outfit.** Build, height impression, skin tone and texture, and every visible marking: scars, tattoos, war paint, freckles, birthmarks. Then the outfit as a whole: what kind of person dresses like this, its materials and colors, its condition (polished, battered, mismatched, ornate), and exactly where it stops: name the bare areas plainly ("the jerkin is sleeveless, leaving both arms bare to the shoulder, and the skirt is slit to mid-thigh"). Where the armor is matters as much as what it is, and a revealing cut is often the first thing people notice, so lead with it when it is. Describe what the gear LOOKS like; use the equipment names only to tell you what you are looking at, and do not repeat mod or item names ({% if outfit_mode %}write "a hooded robe of undyed wool", not "Novice Robes"{% else %}write "a round hide-faced shield on her back", not "an Alik'r shield"{% endif %}).
     {% if is_nude %}
     No worn item covers this character's chest, groin, or both: they may be fully unclothed, topless, or bottomless. Trust the image for which. Describe ALL visible bare skin and anatomy, including, where it is actually bare, breasts (size, shape, nipples, areolas), genitals (detailed appearance), buttocks (size, shape), and pubic hair (grooming, color). Do not censor or skip any visible body parts, and do not describe anatomy that gear covers.
     {% endif %}
@@ -65,7 +72,7 @@
     - Describe only what is visible. If part of the body is out of frame, omit it silently.
     - No background, room, lighting, other characters, UI elements, or the character's name.
     - No pose or action ("standing", "holding her axe ready").
-    {% if omnisight_captures_equipment %}- No clothing, armor, weapons, or gear (captured separately). Jewelry, circlets, and anything worn on the head or face ARE part of the description.
+    {% if outfit_mode %}- No rings, amulets, shields or weapons.
     {% endif %}
     {% if is_nude %}
 
@@ -91,6 +98,10 @@
     He is wiry rather than broad, all tendon and knuckle, with a ropy scar across the back of one hand. He dresses for travel, not show: a dust-colored robe faded at the hems over a padded leather vest, a curved blade at his hip, and a red sash gone brown with age."
     {% endif %}
 
+    {% if outfit_mode %}
+    **ANSWER** with JSON only: {"description": "<the paragraphs>", "outfit_name": "<what a player would call this outfit, 2 to 5 words, such as 'blackened heavy plate' or 'blue noble's gown'>"}
+
+    {% endif %}
     Look carefully, then write the description.
     [image]
     {{imageDataUrls}}

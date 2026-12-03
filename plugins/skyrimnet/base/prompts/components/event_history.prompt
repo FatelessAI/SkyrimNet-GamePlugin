@@ -36,15 +36,45 @@
 {% set lastSignificantTime = 0 %}
 {% set latestGMDialogueTime = 0 %}
 {% for event in events %}{% if event.type == "gamemaster_dialogue" and default(event.id, 0) >= _anchorId %}{% set latestGMDialogueTime = event.gameTime %}{% endif %}{% endfor %}
-{# Under cache_history the last event's message is a prompt-cache breakpoint, so the system message
-   and the history up to it are cached together. #}
+{# The speaker's own line and the inline thoughts written with it are one [ assistant ] message, the line
+   first, as the model wrote them. Shown as a turn of its own, a thought teaches the model that a turn can
+   be a thought alone, and it answers with one, which says nothing aloud. An inline thought names its
+   line (line_event, 0 when none was registered). An inline thought saved before line_event existed
+   (trigger_context "inline-during-dialogue", no line_event) was registered just ahead of its line, so it
+   waits for the line, up to _pairWindow game seconds, and follows it. Any other thought, such as one an
+   event triggered, keeps its place. A message stays open while its thoughts may still come. #}
+{% set _pairWindow = 60 %}
+{# Under cache_history the last message is a prompt-cache breakpoint, so the system message and the
+   history up to it are cached together. A message is keyed by the event that opens it (a waiting
+   thought's message by its first thought); this pass groups the events as the loop below does. #}
 {% set _cacheId = -1 %}
 {% if default(cache_history, false) %}
-{% for event in events %}{% if default(event.id, 0) >= _anchorId and event.type != "spell" and event.type != "hit" and event.type != "combat" and (event.type != "gamemaster_dialogue" or event.gameTime == latestGMDialogueTime) %}{% set _cacheId = default(event.id, -1) %}{% endif %}{% endfor %}
+{% set _openLine = -1 %}{% set _pendingFirst = -1 %}{% set _pendingTime = 0 %}
+{% for event in events %}{% if default(event.id, 0) >= _anchorId and event.type != "spell" and event.type != "hit" and event.type != "combat" %}
+{% set _isGM = event.type == "gamemaster_dialogue" %}
+{% set _isOwn = not _isGM and event.originatingActor == npc.UUID and event.type != "player_thoughts" and event.type != "direct_narration" and event.type != "pickpocket" %}
+{% set _isThought = _isOwn and event.type == "npc_thoughts" %}{% set _lineOf = 0 %}{% set _waits = false %}{% if _isThought %}{% set _lineOf = default(event.data.line_event, 0) %}{% set _waits = not existsIn(event.data, "line_event") and default(event.data.trigger_context, "") == "inline-during-dialogue" %}{% endif %}
+{% if not (_lineOf > 0 and _lineOf == _openLine) %}
+{% set _absorbs = _isOwn and not _isThought and _pendingFirst >= 0 and event.gameTime - _pendingTime <= _pairWindow %}
+{% set _openLine = -1 %}
+{% if _pendingFirst >= 0 and not _absorbs %}{% set _cacheId = _pendingFirst %}{% set _pendingFirst = -1 %}{% endif %}
+{% if _waits %}{% if _pendingFirst < 0 %}{% set _pendingFirst = default(event.id, -1) %}{% endif %}{% set _pendingTime = event.gameTime %}
+{% else if _isOwn %}{% set _cacheId = default(event.id, -1) %}{% set _pendingFirst = -1 %}{% if _isThought %}{% set _openLine = _lineOf %}{% else %}{% set _openLine = default(event.id, -1) %}{% endif %}
+{% else if not _isGM or event.gameTime == latestGMDialogueTime %}{% set _cacheId = default(event.id, -1) %}
+{% endif %}
+{% endif %}
+{% endif %}{% endfor %}
+{% if _pendingFirst >= 0 %}{% set _cacheId = _pendingFirst %}{% endif %}
 {% endif %}
 {% set hasShownGMDialogue = false %}
+{% set _open = false %}{% set _openCache = false %}{% set _openLine = -1 %}
+{% set _pending = [] %}{% set _pendingFirstId = -1 %}{% set _pendingTime = 0 %}
 {% for event in events %}
     {% if default(event.id, 0) >= _anchorId and event.type != "spell" and event.type != "hit" and event.type != "combat" %}
+        {% set _isGM = event.type == "gamemaster_dialogue" %}
+        {% set _isOwn = not _isGM and event.originatingActor == npc.UUID and event.type != "player_thoughts" and event.type != "direct_narration" and event.type != "pickpocket" %}
+        {% set _isThought = _isOwn and event.type == "npc_thoughts" %}{% set _lineOf = 0 %}{% set _waits = false %}{% if _isThought %}{% set _lineOf = default(event.data.line_event, 0) %}{% set _waits = not existsIn(event.data, "line_event") and default(event.data.trigger_context, "") == "inline-during-dialogue" %}{% endif %}
+        {% set _joins = _lineOf > 0 and _lineOf == _openLine %}
         {# A move is a line from another building than the line before (location_building, the first part;
            ai_docs/NAMED_PLACES.md), or a speaker standing elsewhere than at their own last line: two people talking
            from two rooms of one building is not one. #}
@@ -70,6 +100,25 @@
         {% endif %}
 
         {% if timeSinceLastSignificant > 1800 %}{% set showTimeGap = true %}{% endif %}
+
+        {% if _joins %}{% set showTimeGap = false %}
+            {{ format_event(event, "verbose") }}
+        {% else %}
+        {% set _absorbs = _isOwn and not _isThought and length(_pending) > 0 and event.gameTime - _pendingTime <= _pairWindow %}
+        {% if _open %}
+{% if _openCache %}[ end cache ]{% endif %}
+[ end assistant ]
+            {% set _open = false %}{% set _openLine = -1 %}
+        {% endif %}
+        {% if length(_pending) > 0 and not _absorbs %}
+[ assistant ]
+{% if _pendingFirstId == _cacheId %}[ cache ]{% endif %}
+            {% for _thought in _pending %}{{ format_event(_thought, "verbose") }}
+            {% endfor %}
+{% if _pendingFirstId == _cacheId %}[ end cache ]{% endif %}
+[ end assistant ]
+            {% set _pending = [] %}
+        {% endif %}
 
         {% if showTimeGap and lastSignificantTime > 0 %}
             {% set gapDescription = "" %}
@@ -102,12 +151,16 @@
 [ end user ]
                 {% set hasShownGMDialogue = true %}
             {% endif %}
-        {% else if event.originatingActor == npc.UUID and event.type != "player_thoughts" and event.type != "direct_narration" and event.type != "pickpocket" %}
+        {% else if _isOwn %}
+            {% if _waits %}{% if length(_pending) == 0 %}{% set _pendingFirstId = default(event.id, -1) %}{% endif %}{% set _pending = append(_pending, event) %}{% set _pendingTime = event.gameTime %}
+            {% else %}
 [ assistant ]
 {% if _cacheHere %}[ cache ]{% endif %}
             {{ format_event(event, "verbose") }}
-{% if _cacheHere %}[ end cache ]{% endif %}
-[ end assistant ]
+                {% if _absorbs %}{% for _thought in _pending %}{{ format_event(_thought, "verbose") }}
+                {% endfor %}{% set _pending = [] %}{% endif %}
+                {% set _open = true %}{% set _openCache = _cacheHere %}{% if _isThought %}{% set _openLine = _lineOf %}{% else %}{% set _openLine = default(event.id, -1) %}{% endif %}
+            {% endif %}
         {% else %}
 [ user ]
 {% if _cacheHere %}[ cache ]{% endif %}
@@ -121,6 +174,7 @@
 {% if _cacheHere %}[ end cache ]{% endif %}
 [ end user ]
         {% endif %}
+        {% endif %}
         {% set lastLocation = event.location %}{% set _lastBuilding = _building %}
         {% if length(_prevSpeaker) > 0 %}{% set _speakerLocations = remove(_speakerLocations, _prevSpeaker) %}{% endif %}{% set _speakerLocations = append(_speakerLocations, append(append([], event.originatingActor), event.location)) %}
         {% if existsIn(event, "gameTimeEnd") and event.gameTimeEnd %}{% set lastEventTime = event.gameTimeEnd %}{% else %}{% set lastEventTime = event.gameTime %}{% endif %}
@@ -128,6 +182,18 @@
         {% if showTimeGap or lastSignificantTime == 0 %}{% if existsIn(event, "gameTimeEnd") and event.gameTimeEnd %}{% set lastSignificantTime = event.gameTimeEnd %}{% else %}{% set lastSignificantTime = event.gameTime %}{% endif %}{% endif %}
     {% endif %}
 {% endfor %}
+{% if _open %}
+{% if _openCache %}[ end cache ]{% endif %}
+[ end assistant ]
+{% endif %}
+{% if length(_pending) > 0 %}
+[ assistant ]
+{% if _pendingFirstId == _cacheId %}[ cache ]{% endif %}
+{% for _thought in _pending %}{{ format_event(_thought, "verbose") }}
+{% endfor %}
+{% if _pendingFirstId == _cacheId %}[ end cache ]{% endif %}
+[ end assistant ]
+{% endif %}
 {% if lastEventTime > 0 %}
     {% if exists("npc") and existsIn(npc, "UUID") %}{% set currentActorLocation = get_location(npc.UUID) %}{% else %}{% set currentActorLocation = location %}{% endif %}
     {% set timeSinceLastEvent = gameTimeNumeric - lastEventTime %}
