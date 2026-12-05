@@ -1,6 +1,6 @@
 ---
-title: Followers no longer offered Accompany
+title: Followers already with you starting a second follow
 area: Game Integration
 kind: fix
 ---
-Hired vanilla followers and follower-framework companions are no longer offered Start Accompanying, so SkyrimNet stops stacking a second follow on top of theirs.
+A hired vanilla follower or a follower-framework companion could start SkyrimNet's accompany on top of the follow they already had. They no longer do.
