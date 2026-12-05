@@ -105,8 +105,8 @@ Bool Function StartFollow_IsEligible(Actor akActor)
         return false
     endif
 
-    ; Already following the player through the vanilla follower system or a framework built on it
-    ; (Nether's Follower Framework and others): the game's own "following right now" markers.
+    ; Already following the player through the vanilla follower system, or through a framework that sets
+    ; the same markers (teammate flag or CurrentFollowerFaction): the game's own "following right now" markers.
     ; SkyrimNet's own follow sets neither (StartFollow_Execute), so an NPC it was told to wait stays eligible.
     ; Checked before the companion-faction lookup below, which returns early when that lookup fails.
     if akActor.IsPlayerTeammate()
