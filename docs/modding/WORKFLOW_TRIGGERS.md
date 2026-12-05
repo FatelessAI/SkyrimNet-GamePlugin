@@ -261,7 +261,9 @@ mcp_skyrimnet-mcp_validate_custom_trigger:
 | `quest_stage` | Quest progression | `quest`, `quest_id`, `stage` |
 | `quest_start_stop` | Quest start/end | `quest`, `quest_id`, `started` (boolean) |
 | `location_change` | Location changed | `actor`, `from_location`, `to_location` |
-| `container_changed` | Items moved | `item`, `item_count`, `from_container`, `to_container` |
+| `container_changed` | Items moved, one event per item stack. Moves a `loot` or `container_visit` event already tells, a trade's, and moves between two containers carry a `visit` and stay out of NPCs' prompts; triggers still fire on them. Add a `visit` equals `""` condition to skip those | `item`, `item_count`, `from_container`, `to_container` (an actor's name, or `World`), `visit` (`body`, `actor`, `container`, `trade`, `objects`, or empty), `how` (`picked_up`, `dropped`, `received`, `removed`, `looted`, `given`, `moved`) |
+| `loot` | The player looted a body: one event for the whole visit, when the menu closes | `actor`, `body`, `unique`, `taken` and `left` (what was taken and put back, as one phrase each), `taken_gold`, `left_gold`, `taken_units`, `body_id` |
+| `container_visit` | The player stored items in or took items from a container or someone's inventory: one event for the whole visit, when the menu closes | `actor`, `container`, `kind` (`container` or `actor`), `stolen`, `role` (`museum_shipment` for a Legacy of the Dragonborn shipment crate), `role_text`, `taken`, `stored`, `taken_gold`, `stored_gold`, `container_id` |
 | `pickpocket` | The player picked (or planted on) an NPC's pockets; only the player perceives an unnoticed attempt, the victim and nearby NPCs a caught one. Shown like a `direct_narration` | `narration` (the attempt as one line), `thief`, `victim`, `item`, `item_count`, `detected` (the victim caught it), `reverse` (item planted instead of taken) |
 | `enter_bleedout` | Actor collapses | `actor` |
 | `animation_event` | Animation played | `tag`, `actor_name`, `actor_form_id`, `actor_uuid`, `payload`, `graph_vars` |
