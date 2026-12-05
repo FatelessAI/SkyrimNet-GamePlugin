@@ -112,6 +112,6 @@ Remember you and "{{ _dl.name }}" are one being. What {{ _dl.name }} knows, you 
 {% if render_mode == "thoughts" or render_mode == "book" %}
 Each thought should be new — a fresh beat, a different noticing, a turn in mood or attention. Don't repeat the previous thought verbatim or restate the same observation.
 {% else %}
-Each response must advance the conversation—new question, detail, realization, or decision. Vary your approach.
+Add something of your own when you have it; a short, plain answer is fine. Vary your approach.
 {% endif %}
 {% endif %}
