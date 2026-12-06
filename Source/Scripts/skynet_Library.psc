@@ -147,7 +147,29 @@ Bool Function PauseFollow_IsEligible(Actor akActor)
     return true
 EndFunction
 
+; Already following the player outside SkyrimNet: through the vanilla follower system, or through a framework that
+; sets the same markers (the teammate flag, or CurrentFollowerFaction). SkyrimNet's own follow sets neither.
+Bool Function FollowsPlayerOutsideSkyrimNet(Actor akActor)
+    if akActor.IsPlayerTeammate()
+        return true
+    endif
+    ; Vanilla NPCs can carry CurrentFollowerFaction at rank -1 while not following, so membership alone is not enough.
+    Faction factionCurrentFollower = Game.GetFormFromFile(0x05C84E, "Skyrim.esm") as Faction
+    return factionCurrentFollower && akActor.GetFactionRank(factionCurrentFollower) >= 0
+EndFunction
+
 Function StartFollow_Execute(Actor akActor)
+    ; An NPC that already follows the player another way keeps that follow: SkyrimNet's FollowPlayer package on top
+    ; of it would stack a second follow. "Come along" for it is the vanilla one, clearing a vanilla wait.
+    if !SkyrimNetApi.HasPackage(akActor, "FollowPlayer") && FollowsPlayerOutsideSkyrimNet(akActor)
+        Debug.Trace("[SkyrimNetInternal] StartFollow_Execute: " + akActor.GetDisplayName() + " already follows the player; deferring to that follow.")
+        if akActor.GetAV("WaitingForPlayer") != 0
+            akActor.SetAV("WaitingForPlayer", 0)
+            akActor.EvaluatePackage()
+        endif
+        return
+    endif
+
     debug.notification(akActor.GetDisplayName() + " is now accompanying you.")
 
     akActor.SetAV("WaitingForPlayer", 0)
