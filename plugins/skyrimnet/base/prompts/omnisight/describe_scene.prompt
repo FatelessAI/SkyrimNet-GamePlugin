@@ -1,81 +1,44 @@
 [ user ]
-    You are describing what is currently visible in this Skyrim screenshot. Provide a grounded, immediate description focusing on the environment, visible objects, and character actions. Do not speculate about gameplay or affordances.
+    Write what this spot looks like right now, from this Skyrim screenshot. Characters in Skyrim read it to picture their immediate surroundings: the part of the place they are standing in, and the state it is in at this moment. Who is present is told to them separately, so this text is about the place only.
 
-    ## Context:
-    - Location: {{subject_name}}
-    - Time: {{gameTime}}
-    - Setting: {% if is_indoors %}Interior{% else %}Exterior{% endif %}
-    {% if not is_indoors %}- Weather: {{currentWeather.name}}{% if currentWeather.isRaining %} (Raining){% else if currentWeather.isSnowing %} (Snowing){% endif %}{% endif %}
-
-    {% set visibleNPCs = get_visible_npc_list(player.UUID) %}
-    {% if visibleNPCs and length(visibleNPCs) > 0 %}
-    ## Visible People (authoritative list; everyone below is on-camera):
-    {% for npc in visibleNPCs %}
-        {% set pos = get_actor_position_relative_to_camera(npc.UUID) %}
-        {% set mountName = is_mounted(npc.UUID) %}
-        {% set mountRace = get_mount_race(npc.UUID) %}
-        - {{npc.name}} ({{decnpc(npc.UUID).race}}, {{decnpc(npc.UUID).gender}}) — {{pos.meters}}m, {{pos.cardinalDirection}} {% if is_unconscious(npc.UUID) %}[UNCONSCIOUS] {% else %}{% if is_in_combat(npc.UUID) %}[COMBAT] {% endif %}{% if has_weapon_drawn(npc.UUID) %}[Armed] {% endif %}{% if isString(mountName) and length(mountName) > 0 %}[Mounted: {{mountName}}{% if isString(mountRace) and length(mountRace) > 0 %}, {{mountRace}}{% endif %}]{% else if is_swimming(npc.UUID) %}[Swimming]{% else if is_sprinting(npc.UUID) %}[Running]{% else if is_sneaking(npc.UUID) %}[Sneaking]{% endif %}{% endif %}
-    {% endfor %}
-    {% else %}
-    ## Visible People: (none detected)
+    **Place:** {{subject_name}} ({% if is_indoors %}interior{% else %}exterior{% endif %})
+    **Time:** {{gameTime}}
+    {% if not is_indoors %}
+    **Weather:** {{currentWeather.name}}{% if currentWeather.isRaining %} (raining){% else if currentWeather.isSnowing %} (snowing){% endif %}
     {% endif %}
+    {% if has_current_location_description() %}
 
-    ## CORE INSTRUCTIONS:
-
-    {% if is_first_person() or is_vr() %}
-        **Perspective:** First-person view. Describe the scene as if looking through the character's eyes. Ignore visible hands/weapons.
-    {% else %}
-        **Perspective:** Third-person view. The player character model in view is a camera artifact—DO NOT mention or describe it. Never reference the viewpoint itself.
+    **Already known about the place as a whole** (readers have this; do not repeat it, write what this spot and this moment add):
+    {{ get_current_location_description() }}
     {% endif %}
-
-    **UI & Speaker Discipline (critical):**
-    - Subtitles, speaker tags, floating nameplates, compass text, quest markers, and HUD elements are **not** reliable indicators of who is visible.
-    - If a subtitle shows a speaker name that is **not** in the **Visible People** list, treat it as **off-camera** information and **do not include that name anywhere in the output**. Do **not** assign that name to any on-screen person.
-
-    **ABSOLUTE NAMING RULES:**
-    1) Only identify a person by **name** if that exact name appears verbatim in the **Visible People** list above.
-    2) Do **not** rename, invent, merge, or substitute identities.
-    3) If you perceive a person who is **not** in the list, do **not** mention them at all.
-    4) When listing people, **copy the name exactly** as written in the **Visible People** list.
-
-    **Description Priorities:**
-
-    1. **Environment & Objects** (ESSENTIAL):
-        - Spatial scale (cramped/medium/expansive) and overall layout
-        - Architecture, materials, textures, and light sources/quality
-        - **Fold in concrete scene details**: shelves/tables/bar tops and what's on them; doors/arches/windows and their state; pillars/beams/hearths; hanging items; floor/wall surfaces; {% if not is_indoors %}terrain/skyline/distant scenery{% endif %}. Use fixtures to anchor locations (bar, doorway, hearth, pillar, window, shelf). No numbers or compass directions.
-
-    2. **Character Actions** (only for people in **Visible People**):
-        - Immediate action, pose, gestures, gaze, speech
-        - Clothing/gear that is clearly visible (aprons, armor, weapons sheathed/drawn)
-        - Placement described via **scene fixtures** only (e.g., "behind the bar," "by the side door")
-        - Threat/readiness level if evident (calm, wary, hostile)
-
-    3. **Atmosphere**:
-        - {% if not is_indoors %}Weather effects{% endif %}, temperature cues
-        - Mood/energy and overall danger level
-
-    **Output Format:**
-
-    **Scene:** [3–6 sentences. Start with scale and layout, then weave in **specific visible objects and structures** (shelves, doors, items on counters, hanging meats/herbs, barrels, windows, torches/hearth) with one concrete visual detail each (material, color, wear, state). Keep it strictly factual and present tense.]
-
-    {% if visibleNPCs and length(visibleNPCs) > 0 %}
-    **Visible characters:**
-    [For each person from **Visible People**, write **one or two vivid sentences** using their **exact name**. Describe action, body language, interaction with props/people, visible clothing/gear, and placement via fixtures only—no distances or directions.]
-    {% endif %}
-
-    **Atmosphere:** [1–2 sentences on lighting, {% if not is_indoors %}weather impact, {% endif %}mood, energy.]
-
-    **Style Rules:**
-    - Active, present tense; concrete details
-    - Anchor with scene fixtures (bar/hearth/doorway/pillar/shelf/window); **do not** use meters/steps or N/S/E/W
-    - Avoid vague words like "various/some"
-    - Never repeat "{{subject_name}}"
-    - ONLY describe what is visible on-screen
-    - Never infer or guess identities from UI elements
-
 {{ render_subcomponent("omnisight_scene", "full") }}
-    Describe the screenshot:
+    ---
+
+    **WRITE (one paragraph, 50-110 words, no headers):**
+
+    - **Which part of the place this is.** Open with one concrete sentence naming it ("The foot of a wide stone stair in a rough-cut cavern.", "A stretch of the bar, close to the hearth."). Then what stands nearest, and the ways onward: doors, stairs, passages, paths.
+    - **Its state now.** How light or dark it is and what lights it (a fire, torches, daylight, the moon){% if not is_indoors %}, what the weather is doing to it{% endif %}, and what is passing: smoke, fire, water, damage, doors open or shut, things lying about.
+
+    ---
+
+    **HARD RULES:**
+    - No people and no creatures, alive or dead: not what they do, wear or carry, and not any light, glow or color on or around them. If a figure fills the picture, write about what is behind and around it.
+    - Nothing drawn over the picture: no subtitles, names, compass, markers, bars or crosshair, and no colored outlines or highlights.
+    - No camera ("in the foreground", "the view shows", "the image").
+    - Describe only what you can see. No interpretation of what it "suggests" or "indicates", and no mood, danger or "sense of" sentences.
+    - Concrete nouns and specific materials and colors. Every sentence must add something you can see.
+    - Do not write the name "{{subject_name}}". Start directly with the description.
+    - Do not invent what is out of frame.
+
+    ---
+
+    **BAD (people, overlays, mood):** "A hooded figure crouches by the pillar, hands glowing pink. The dim lighting creates a tense and mysterious mood, suggesting danger."
+
+    **GOOD (an interior):** "The foot of a broad stair in a rough-cut cavern, beside a rock pillar as thick as a tower. Stone steps climb to a raised platform edged with pale boulders and moss; a narrow passage opens to the right of the pillar. It is dark here: one brazier burns low on the platform and leaves the floor in shadow. Loose stones and a splintered beam lie across the dirt, and thin smoke hangs under the ceiling."
+
+    **GOOD (an exterior):** "A dirt road where it bends past a low dry-stone wall, pine forest close on the uphill side. A plank footbridge crosses a stream a little way ahead. Rain is falling hard: the ruts are filling, the stream runs brown, and the far bank is lost in grey. A lantern burns on a post by the bridge."
+
+    Look carefully, then write the description.
     [ image ]
     {{imageDataUrl}}
     [ end image ]
