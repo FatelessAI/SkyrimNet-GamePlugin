@@ -159,14 +159,12 @@ Bool Function FollowsPlayerOutsideSkyrimNet(Actor akActor)
 EndFunction
 
 Function StartFollow_Execute(Actor akActor)
-    ; An NPC that already follows the player another way keeps that follow: SkyrimNet's FollowPlayer package on top
-    ; of it would stack a second follow. "Come along" for it is the vanilla one, clearing a vanilla wait.
-    if !SkyrimNetApi.HasPackage(akActor, "FollowPlayer") && FollowsPlayerOutsideSkyrimNet(akActor)
+    ; An NPC actively following the player another way right now keeps that follow: SkyrimNet's FollowPlayer package
+    ; on top of it would stack a second follow. Only WaitingForPlayer 0 counts as following: any other value (1 a
+    ; vanilla wait, -1 or 2 a follower framework's dismiss or park marker, anything else) takes the path below as
+    ; before, so a waiting, dismissed or parked follower still comes. The deferral writes nothing.
+    if !SkyrimNetApi.HasPackage(akActor, "FollowPlayer") && FollowsPlayerOutsideSkyrimNet(akActor) && akActor.GetAV("WaitingForPlayer") == 0
         Debug.Trace("[SkyrimNetInternal] StartFollow_Execute: " + akActor.GetDisplayName() + " already follows the player; deferring to that follow.")
-        if akActor.GetAV("WaitingForPlayer") != 0
-            akActor.SetAV("WaitingForPlayer", 0)
-            akActor.EvaluatePackage()
-        endif
         return
     endif
 
