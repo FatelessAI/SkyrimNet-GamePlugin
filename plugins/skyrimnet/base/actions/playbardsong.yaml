@@ -1,0 +1,17 @@
+version: 2
+name: PLAYBARDSONG
+label: sing a song
+summary: "Begin performing a song you already know right now."
+description: "Start performing a song you already know. Use this only when you are about to sing right now, because {{ player.name }} asked for a song or agreed to hear one. Set title to the song's title, or to what {{ player.name }} asked for in a few words. Do not use this to write a new song."
+category: expression
+nativeHandler: BardSinging.PlayKnownSong
+defaultPriority: 5
+enabled: true
+parameterMapping:
+  - type: dynamic
+    name: title
+    slot: song title
+    kind: choice
+    choicesFrom: get_bard_known_song_choices(npc.UUID)
+    open: true
+    description: "The title of the song to play, or a short description of what was asked for."

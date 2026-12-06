@@ -1,0 +1,26 @@
+version: 2
+name: AccompanyTarget
+label: follow along
+summary: "Start following and travelling with {{ player.name }} right now."
+description: "Start accompanying {{ player.name }}. Only use this when you are sure that you want to stop what you're doing and follow {{ player.name }} to another location, and {{ player.name }} has specifically requested it."
+category: follower
+questEditorId: skynet_MainController
+scriptName: skynet_Library
+executionFunctionName: StartFollow_Execute
+defaultPriority: 1
+enabled: true
+parameterMapping:
+  - type: speaker
+eligibilityRules:
+  - conditions:
+      - decoratorName: is_effectively_following
+        arguments:
+          - currentActor
+        comparisonOperator: "=="
+        expectedValue: false
+      - decoratorName: is_in_faction
+        arguments:
+          - currentActor
+          - 544027
+        comparisonOperator: "=="
+        expectedValue: false

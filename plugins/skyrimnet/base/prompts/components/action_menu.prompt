@@ -1,0 +1,8 @@
+{% if exists("action_menu") and default(action_menu.has_actions, false) %}## What you can do right now
+Only these make something happen in the game. Saying or narrating it does not.
+Write one label, or a category and what you mean.
+
+{% for cat in action_menu.categories %}{% set _catName = cat.display_name %}{% set _catKey = cat.collapsed_key %}{% if cat.is_uncategorized %}{% set _catName = "Other" %}{% set _catKey = "other" %}{% endif %}{% if cat.collapsed %}{{ _catName }}: ({{ cat.count }} actions — write `{{ _catKey }}` and what you mean){% if not loop.is_last %}
+{% endif %}{% else %}{{ _catName }}: {% for lbl in cat.labels %}{{ lbl }}{% if not loop.is_last %}, {% endif %}{% endfor %}{% for item in cat.summaries %}
+- {{ item.label }}: {{ item.summary }}{% endfor %}{% if not loop.is_last %}
+{% endif %}{% endif %}{% endfor %}{% endif %}

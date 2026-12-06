@@ -96,8 +96,8 @@ You are in combat. Keep it urgent and brief, and about the fight; arguments can 
    "Respond in character now." stays off when actions are offered: a closing line about speech alone
    makes models drop the action. #}
 {% if default(actions_v2_enabled, false) %}
-{% if default(action_menu_text, "") != "" %}
-{{ action_menu_text }}
+{% if exists("action_menu") and default(action_menu.has_actions, false) %}
+{{ render_template("components\\action_menu") }}
 {% for action in eligible_actions %}{% if action.name == "TriggerDialogueLine" %}{{ render_template("components\\dialogue_action", {"at_end": true}) }}{% endif %}{% endfor %}
 End your reply with `<game_action>label</game_action>` (or `<game_action>label | brief specifics</game_action>`) if what you say does or agrees to an action above right now, or `<game_action>none</game_action>` otherwise.
 {% else %}

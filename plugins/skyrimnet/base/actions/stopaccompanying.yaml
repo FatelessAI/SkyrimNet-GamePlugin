@@ -1,0 +1,27 @@
+version: 2
+name: StopAccompanying
+label: part ways
+summary: "Stop following {{ player.name }} and go your own way now."
+description: "Stop accompanying {{ player.name }}. Use this when you are done accompanying them, or want to go home."
+category: follower
+questEditorId: skynet_MainController
+scriptName: skynet_Library
+executionFunctionName: StopFollow_Execute
+defaultPriority: 1
+enabled: true
+parameterMapping:
+  - type: speaker
+eligibilityRules:
+  - conditions:
+      - decoratorName: is_in_faction
+        arguments:
+          - currentActor
+          - 544027
+        comparisonOperator: "=="
+        expectedValue: false
+      - decoratorName: has_package
+        arguments:
+          - currentActor
+          - FollowPlayer
+        comparisonOperator: "=="
+        expectedValue: true
