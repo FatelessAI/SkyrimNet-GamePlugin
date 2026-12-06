@@ -101,7 +101,7 @@ You are in combat. Keep it urgent and brief, and about the fight; arguments can 
 {% for action in eligible_actions %}{% if action.name == "TriggerDialogueLine" %}{{ render_template("components\\dialogue_action", {"at_end": true}) }}{% endif %}{% endfor %}
 End your reply with `<game_action>label</game_action>` (or `<game_action>label | brief specifics</game_action>`) if what you say does or agrees to an action above right now, or `<game_action>none</game_action>` otherwise.
 {% else %}
-Respond in character now.
+Respond in character now, and end your reply with `<game_action>none</game_action>`.
 {% endif %}
 {% else if embed_actions_in_dialogue and eligible_actions and length(eligible_actions) > 0 %}
 Actions you can take now: {% for action in eligible_actions %}`{{ action.name }}`{% if not loop.is_last %}, {% endif %}{% endfor %}.
