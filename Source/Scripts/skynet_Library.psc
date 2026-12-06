@@ -100,8 +100,57 @@ Bool Function RegisterBasicActions()
     return true
 EndFunction
 
+; True when SkyrimNet has an applied, ownerless FollowPlayer row for akActor (the kind StartFollow_Execute
+; registers) but the actor is running a package that is neither SkyrimNet's follow package nor one of its two
+; dialogue packages, and nothing explains that: no hold, not in combat, no scene, not seated, not mounted,
+; 3D loaded, a package is running, and no other system follows the player with it (FollowsPlayerOutsideSkyrimNet).
+; Any of those = unknown = false, so a caller keeps its old behaviour. A
+; foreign running package means the follow override is not winning (another mod's quest-alias package or a
+; higher-priority override has the actor).
+Bool Function IsFollowDisplaced(Actor akActor)
+    if !akActor
+        return false
+    endif
+
+    ; Cheapest test first: while SkyrimNet's follow (or its dialogue package) runs, nothing is displaced.
+    Package running = akActor.GetCurrentPackage()
+    if !running || running == packageFollowPlayer || running == packageDialoguePlayer || running == packageDialogueNPC
+        return false
+    endif
+
+    if !SkyrimNetApi.HasPackage(akActor, "FollowPlayer")
+        return false
+    endif
+
+    ; A row with an owner was registered or listed by another mod (RegisterPackageEx / ListPackage; a listed
+    ; row always has one and is never applied by SkyrimNet): its state is that mod's business.
+    if SkyrimNetApi.GetPackageOwner(akActor, "FollowPlayer") != ""
+        return false
+    endif
+
+    ; Another system is this NPC's follower (the teammate flag, or CurrentFollowerFaction): its package running is
+    ; that follow, not a displaced one, and SkyrimNet's follow is not SkyrimNet's to re-offer.
+    if FollowsPlayerOutsideSkyrimNet(akActor)
+        return false
+    endif
+
+    ; Held rows stay registered but are not applied.
+    if SkyrimNetApi.IsHoldingPackages(akActor) || !akActor.Is3DLoaded()
+        return false
+    endif
+
+    if akActor.IsInCombat() || akActor.GetCurrentScene() || akActor.GetSitState() != 0 || akActor.IsOnMount()
+        return false
+    endif
+
+    Debug.Trace("[SkyrimNetInternal] IsFollowDisplaced: " + akActor.GetDisplayName() + " has a FollowPlayer row but is running " + running)
+    return true
+EndFunction
+
 Bool Function StartFollow_IsEligible(Actor akActor)
-    if SkyrimNetApi.HasPackage(akActor, "FollowPlayer") && akActor.GetAV("WaitingForPlayer") == 0
+    ; Already on SkyrimNet's follow and not waiting, unless another package has displaced that follow: then
+    ; Start Accompanying is offered again, subject to the companion-faction check below.
+    if SkyrimNetApi.HasPackage(akActor, "FollowPlayer") && akActor.GetAV("WaitingForPlayer") == 0 && !IsFollowDisplaced(akActor)
         return false
     endif
 
@@ -147,7 +196,27 @@ Bool Function PauseFollow_IsEligible(Actor akActor)
     return true
 EndFunction
 
+; Already following the player outside SkyrimNet: through the vanilla follower system, or through a framework that
+; sets the same markers (the teammate flag, or CurrentFollowerFaction). SkyrimNet's own follow sets neither.
+Bool Function FollowsPlayerOutsideSkyrimNet(Actor akActor)
+    if akActor.IsPlayerTeammate()
+        return true
+    endif
+    ; Vanilla NPCs can carry CurrentFollowerFaction at rank -1 while not following, so membership alone is not enough.
+    Faction factionCurrentFollower = Game.GetFormFromFile(0x05C84E, "Skyrim.esm") as Faction
+    return factionCurrentFollower && akActor.GetFactionRank(factionCurrentFollower) >= 0
+EndFunction
+
 Function StartFollow_Execute(Actor akActor)
+    ; An NPC actively following the player another way right now keeps that follow: SkyrimNet's FollowPlayer package
+    ; on top of it would stack a second follow. Only WaitingForPlayer 0 counts as following: any other value (1 a
+    ; vanilla wait, -1 or 2 a follower framework's dismiss or park marker, anything else) takes the path below as
+    ; before, so a waiting, dismissed or parked follower still comes. The deferral writes nothing.
+    if !SkyrimNetApi.HasPackage(akActor, "FollowPlayer") && FollowsPlayerOutsideSkyrimNet(akActor) && akActor.GetAV("WaitingForPlayer") == 0
+        Debug.Trace("[SkyrimNetInternal] StartFollow_Execute: " + akActor.GetDisplayName() + " is marked as following the player (teammate/CurrentFollowerFaction, WaitingForPlayer 0); deferring to that follow.")
+        return
+    endif
+
     debug.notification(akActor.GetDisplayName() + " is now accompanying you.")
 
     akActor.SetAV("WaitingForPlayer", 0)
