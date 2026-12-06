@@ -105,22 +105,6 @@ Bool Function StartFollow_IsEligible(Actor akActor)
         return false
     endif
 
-    ; Already following the player through the vanilla follower system, or through a framework that sets
-    ; the same markers (teammate flag or CurrentFollowerFaction): the game's own "following right now" markers.
-    ; SkyrimNet's own follow sets neither (StartFollow_Execute), so an NPC it was told to wait stays eligible.
-    ; Checked before the companion-faction lookup below, which returns early when that lookup fails.
-    if akActor.IsPlayerTeammate()
-        Debug.Trace("[SkyrimNetInternal] StartFollow_IsEligible: " + akActor.GetDisplayName() + " is a player teammate.")
-        return false
-    endif
-
-    ; Vanilla NPCs can carry CurrentFollowerFaction at rank -1 while not following, so membership alone is not enough.
-    Faction factionCurrentFollower = Game.GetFormFromFile(0x05C84E, "Skyrim.esm") as Faction
-    if factionCurrentFollower && akActor.GetFactionRank(factionCurrentFollower) >= 0
-        Debug.Trace("[SkyrimNetInternal] StartFollow_IsEligible: " + akActor.GetDisplayName() + " is in CurrentFollowerFaction.")
-        return false
-    endif
-
     Faction factionCompanion = Game.GetFormFromFile(0x084D1B, "Skyrim.esm") as Faction
     if (!factionCompanion)
         Debug.Trace("[SkyrimNetInternal] StartFollow_IsEligible: factionCompanion is null")
