@@ -1,8 +1,8 @@
 {% if has_current_scene_description() and is_scene_newer_than_location() %}
-## What You Currently See Around You
+## Your Immediate Surroundings
 {{ get_current_scene_description() }}
 
-*(This describes your immediate surroundings with actionable detail: spatial scale, people present and their activities, furniture and objects, interactive features, and atmosphere. Use this information naturally when it's relevant to your decisions, reactions, or observations.)*
+*(The part of this place around you and the state it was in when last looked at: what stands near, the ways onward, the light, what is passing. It says nothing about who is here; for that, go by the people and events named elsewhere. Use it naturally when it is relevant to your decisions, reactions, or observations.)*
 {% endif %}
 {% if has_current_location_description() %}
 ## Where You Are
