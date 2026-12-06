@@ -65,6 +65,7 @@ Said and done since you last spoke:
 The last entry is what just happened, and it comes first: respond to it. Anything said before it may already be settled or overtaken by it; answer an earlier line only if it still matters now.
 {% else if _toYou > 0 %}
 Answer what was said to you, the last line marked (to you) most of all. Other lines may have been said to someone else: you overheard them, and you need not answer them directly.
+Answer the way people talk, in your own words: don't repeat or quote their line back to them. Speak to the one you answer as "you", never about them as "he" or "she". Look at your last few lines: begin and end this one differently, and address them differently.
 {% else %}
 None of these were said to you; you overheard them. Speak only to what matters to you right now.
 {% endif %}
