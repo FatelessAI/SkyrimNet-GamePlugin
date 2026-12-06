@@ -100,16 +100,24 @@ Bool Function RegisterBasicActions()
     return true
 EndFunction
 
-; True when SkyrimNet has a FollowPlayer row for akActor but the actor is running a package that is neither
-; SkyrimNet's follow package nor one of its two dialogue packages, and nothing explains that: no hold, not in
-; combat, no scene, not seated, not mounted, 3D loaded, a package is running. Any of those = unknown = false,
-; so a caller keeps its old behaviour. A foreign running package means the follow override is not winning
-; (another mod's quest-alias package or a higher-priority override has the actor).
+; True when SkyrimNet has an applied, ownerless FollowPlayer row for akActor (the kind StartFollow_Execute
+; registers) but the actor is running a package that is neither SkyrimNet's follow package nor one of its two
+; dialogue packages, and nothing explains that: no hold, not in combat, no scene, not seated, not mounted,
+; 3D loaded, a package is running. Any of those = unknown = false, so a caller keeps its old behaviour. A
+; foreign running package means the follow override is not winning (another mod's quest-alias package or a
+; higher-priority override has the actor).
 Bool Function IsFollowDisplaced(Actor akActor)
     if !akActor || !SkyrimNetApi.HasPackage(akActor, "FollowPlayer")
         return false
     endif
 
+    ; A row with an owner was registered or listed by another mod (RegisterPackageEx / ListPackage; a listed
+    ; row always has one and is never applied by SkyrimNet): its state is that mod's business.
+    if SkyrimNetApi.GetPackageOwner(akActor, "FollowPlayer") != ""
+        return false
+    endif
+
+    ; Held rows stay registered but are not applied.
     if SkyrimNetApi.IsHoldingPackages(akActor) || !akActor.Is3DLoaded()
         return false
     endif
