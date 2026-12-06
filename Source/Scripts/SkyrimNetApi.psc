@@ -513,6 +513,48 @@ int function RegisterEventSchema(String eventType, String displayName, String de
                                 String fieldsJson, String formatTemplatesJson, bool isEphemeral, int defaultTTLMs, \
                                 bool shortLivedEnabled = true, bool interrupt = false) Global Native
 
+; Register a custom event schema with its behaviour as one flags object (SkyrimNet public API v18; "directed" v20).
+; The same fields and format templates as RegisterEventSchema. Registering a type of yours again replaces its schema;
+; a SkyrimNet type ("dialogue", "direct_narration", ...) is refused. Call it before you register events of the type.
+; - flagsJson: JSON object; every key is optional and keeps the default shown when left out:
+;   "ephemeral": false       true = events of the type are not stored: they only reach event callbacks and, with
+;                            "shortLived", the scene context for "ttlMs"
+;   "ttlMs": 30000           an ephemeral event's scene-context lifetime
+;   "shortLived": true       false = no short-lived scene-context entry for an ephemeral event
+;   "interrupt": false       true = an event of the type may interrupt speech
+;   "allowReaction": false   true = NPCs may react to it on their own
+;   "audienceStrict": false  true = in stored history, only a reader in an event's audience sees it, even through a
+;                            prompt that merges two actors' histories. Needs a stored type, and turns "shortLived" off
+;   "directed": "speak"      an event of the type makes its originating NPC speak now, to its target (else to
+;                            everyone), as a DirectNarration that names its speaker does: no reaction cooldown holds
+;                            it, no speaker is chosen, and having spoken last does not stop it. Its prompt reads the
+;                            event as triggeringEvent. Speech already playing finishes first unless "interrupt" is set
+;   "directed": "think"      an event of the type gives its originator a thought: an NPC (as GenerateNPCThought,
+;                            without its cooldown) or the player (as TriggerPlayerThought, whatever the player's
+;                            reaction settings say). Nothing is spoken; the thought is stored as thoughts always are.
+;                            None with the AI off, thoughts turned off, the NPC dead, unconscious or asleep, or the
+;                            player recording or typing an input
+;   With "directed", "ephemeral": true and "shortLived": false, the event's text reaches only the one prompt of the
+;   line or thought it starts: it is never stored and never in the scene context. An event with no originator a
+;   directed type can use (no NPC for "speak"; no NPC or player for "think") is handled as an ordinary event of its
+;   type. Check SkyrimNet's version before relying on "directed" (the C++ PublicGetVersion is 20 or more): an older
+;   SkyrimNet ignores the key.
+;   Other keys are ignored. Once a row for the type is saved in the Events settings, that row wins for ephemeral,
+;   shortLived, interrupt and allowReaction, except that a directed type registered "ephemeral": true is never
+;   stored, and one registered "shortLived": false never makes a scene-context entry; audienceStrict and directed
+;   have no row.
+; Returns false (logged) for an empty or SkyrimNet type, JSON that does not parse, a flag of the wrong type, a
+; "directed" other than "speak" or "think", or audienceStrict with ephemeral.
+;
+; Example: a line a scene partner says now, kept out of every other prompt
+; RegisterEventSchemaEx("mymod_cue", "My Mod Cue", "A private cue for one character", \
+;     "[{\"name\":\"data\",\"type\":0,\"required\":true,\"description\":\"The cue\"}]", \
+;     "{\"recent_events\":\"{{data}}\",\"raw\":\"{{data}}\",\"compact\":\"{{data}}\",\"verbose\":\"{{data}}\"}", \
+;     "{\"ephemeral\":true,\"shortLived\":false,\"directed\":\"speak\"}")
+; RegisterEvent("mymod_cue", "Say a few words to the player now.", partnerRef, Game.GetPlayer())
+bool function RegisterEventSchemaEx(String eventType, String displayName, String description, \
+                                    String fieldsJson, String formatTemplatesJson, String flagsJson) Global Native
+
 ; Validate event data against a registered schema
 ; - eventType: The event type to validate against
 ; - dataJson: JSON string containing the event data to validate
