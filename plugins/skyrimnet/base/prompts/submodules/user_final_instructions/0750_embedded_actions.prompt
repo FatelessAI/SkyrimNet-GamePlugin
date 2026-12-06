@@ -20,7 +20,7 @@ After your dialogue, you may optionally perform ONE action if appropriate. Outpu
 - Agreement can be implicit—positive responses or steps toward fulfilling a request count
 - You can initiate actions unprompted if it fits your character
 - Some entries are **action categories** that group related actions (e.g., "Inventory", "Economy"). Selecting a category triggers a follow-up to pick the specific action within it
-- **REQUIRED**: When selecting a category, you MUST include `PARAMS: {"intent": "..."}` describing what you intend to do. Example: `ACTION: Economy PARAMS: {"intent": "sell a health potion to the player for 450 gold"}`. Category selections without intent will fail.
+- **REQUIRED**: When selecting a category, you MUST include `PARAMS: {"intent": "..."}` describing what you intend to do. Example: `ACTION: Economy PARAMS: {"intent": "sell a health potion to the player for 450 gold"}`.
 {% if is_action_enabled("TriggerDialogueLine") %}
 - `TriggerDialogueLine` runs a complete exchange on its own, gold and all (renting a room, training, a quest reward). When one of its codes fits, use it ALONE: never also add `Economy` or another action for the same deal, or the player is charged or rewarded twice
 {% endif %}
