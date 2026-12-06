@@ -18,10 +18,10 @@ You are {{ decnpc(npc.UUID).name }}, a {{ decnpc(npc.UUID).gender }} {{ decnpc(n
 {{ render_template("submodules\\user_final_instructions\\0500_response_format", {"render_mode": "full"}) }}
 {{ render_template("submodules\\user_final_instructions\\0650_audio_tags", {"render_mode": "full"}) }}
 [ end cache ]
-[ cache ]
+{% if not default(actions_v2_enabled, false) %}[ cache ]
 {{ render_template("submodules\\user_final_instructions\\0750_embedded_actions", {"render_mode": "full"}) }}
 [ end cache ]
-[ end system ]
+{% endif %}[ end system ]
 
 {{ render_template("components\\event_history", {"cache_history": true}) }}
 
@@ -95,7 +95,15 @@ You are in combat. Keep it urgent and brief, and about the fight; arguments can 
    with their codes (components/dialogue_action, at_end).
    "Respond in character now." stays off when actions are offered: a closing line about speech alone
    makes models drop the action. #}
-{% if embed_actions_in_dialogue and eligible_actions and length(eligible_actions) > 0 %}
+{% if default(actions_v2_enabled, false) %}
+{% if default(action_menu_text, "") != "" %}
+{{ action_menu_text }}
+{% for action in eligible_actions %}{% if action.name == "TriggerDialogueLine" %}{{ render_template("components\\dialogue_action", {"at_end": true}) }}{% endif %}{% endfor %}
+End your reply with `<game_action>label</game_action>` (or `<game_action>label | brief specifics</game_action>`) if what you say does or agrees to an action above right now, or `<game_action>none</game_action>` otherwise.
+{% else %}
+Respond in character now.
+{% endif %}
+{% else if embed_actions_in_dialogue and eligible_actions and length(eligible_actions) > 0 %}
 Actions you can take now: {% for action in eligible_actions %}`{{ action.name }}`{% if not loop.is_last %}, {% endif %}{% endfor %}.
 {% for action in eligible_actions %}{% if action.name == "TriggerDialogueLine" %}{{ render_template("components\\dialogue_action", {"at_end": true}) }}{% endif %}{% endfor %}
 If what you say agrees to, starts or does one of them, end your reply with one `ACTION:` line in the format given earlier. Narrating it does not make it happen; only the ACTION line does. If none fits, write no ACTION line.
