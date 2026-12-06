@@ -103,7 +103,8 @@ EndFunction
 ; True when SkyrimNet has an applied, ownerless FollowPlayer row for akActor (the kind StartFollow_Execute
 ; registers) but the actor is running a package that is neither SkyrimNet's follow package nor one of its two
 ; dialogue packages, and nothing explains that: no hold, not in combat, no scene, not seated, not mounted,
-; 3D loaded, a package is running. Any of those = unknown = false, so a caller keeps its old behaviour. A
+; 3D loaded, a package is running, and no other system follows the player with it (FollowsPlayerOutsideSkyrimNet).
+; Any of those = unknown = false, so a caller keeps its old behaviour. A
 ; foreign running package means the follow override is not winning (another mod's quest-alias package or a
 ; higher-priority override has the actor).
 Bool Function IsFollowDisplaced(Actor akActor)
@@ -127,6 +128,12 @@ Bool Function IsFollowDisplaced(Actor akActor)
         return false
     endif
 
+    ; Another system is this NPC's follower (the teammate flag, or CurrentFollowerFaction): its package running is
+    ; that follow, not a displaced one, and SkyrimNet's follow is not SkyrimNet's to re-offer.
+    if FollowsPlayerOutsideSkyrimNet(akActor)
+        return false
+    endif
+
     ; Held rows stay registered but are not applied.
     if SkyrimNetApi.IsHoldingPackages(akActor) || !akActor.Is3DLoaded()
         return false
@@ -142,7 +149,7 @@ EndFunction
 
 Bool Function StartFollow_IsEligible(Actor akActor)
     ; Already on SkyrimNet's follow and not waiting, unless another package has displaced that follow: then
-    ; Start Accompanying is offered again, subject to the checks below.
+    ; Start Accompanying is offered again, subject to the companion-faction check below.
     if SkyrimNetApi.HasPackage(akActor, "FollowPlayer") && akActor.GetAV("WaitingForPlayer") == 0 && !IsFollowDisplaced(akActor)
         return false
     endif
