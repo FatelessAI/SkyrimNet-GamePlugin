@@ -20,6 +20,13 @@ Rules:
 - Treat `[INTERNAL THOUGHT]` (when shown) as strictly subordinate to `[SPOKEN REPLY]`.
 - Pick a candidate key ONLY when {{ _spk_name }} is genuinely performing that action on this turn (not refusing, bargaining on an unmet prerequisite, issuing a warning/ultimatum, or deferring to later). Otherwise return `"none"`.
 - Respond ONLY with a single valid JSON object `{"action": "<key>"}` matching one of the listed candidate keys or `"none"`. No markdown commentary outside JSON.
+{% else if _mode == "shard_slot" %}
+You narrow down which single candidate option (if any) in this slice matches parameter `{% if exists("shard_slot_name") %}{{ shard_slot_name }}{% endif %}` (`{% if exists("shard_slot_desc") %}{{ shard_slot_desc }}{% endif %}`) for {{ _spk_name }}'s action `{% if exists("action_label") %}{{ action_label }}{% endif %}`.
+Rules:
+- Read Current Exchange and active Recent History (ignoring turns prior to time-skip `*...passes...*` / `*...later...*` or `[Now at ...]` location-move markers).
+- Treat `[INTERNAL THOUGHT]` (when shown) as subordinate to `[SPOKEN REPLY]`.
+- Pick the candidate key (`"1"`, `"2"`, ...) matching the option specified or best fitting in this slice, or `"none"` if none of the options in this slice matches.
+- Respond ONLY with a single valid JSON object `{"action": "<key or none>"}`. No markdown commentary outside JSON.
 {% else %}
 You extract exact parameter values{% if _inc_commit %} and immediate execution commitment{% endif %} for {{ _spk_name }}'s in-game action `{% if exists("action_name") %}{{ action_name }}{% endif %}` (`{% if exists("action_label") %}{{ action_label }}{% endif %}`).
 Rules:
@@ -55,20 +62,24 @@ Rules:
 {% if not _omit_thought and exists("internal_thought") and internal_thought != "" %}[INTERNAL THOUGHT]: {{ internal_thought }}
 {% endif %}{% if exists("game_action_label") and game_action_label != "" %}[SELECTED GAME ACTION]: {{ game_action_label }}{% if exists("game_action_hint") and game_action_hint != "" %} | {{ game_action_hint }}{% endif %}{% endif %}
 
-{% if _mode == "resolve" %}
-## Candidate Actions
+{% if _mode == "resolve" or _mode == "shard_slot" %}
+## Candidate {% if _mode == "shard_slot" %}Options{% else %}Actions{% endif %}
 {% if exists("candidate_actions") %}
 {% for cand in candidate_actions %}
 - `"{{ cand.key }}"`: {{ cand.description }}
 {% endfor %}
 {% endif %}
-- `"none"`: No listed action is being executed right now.
+- `"none"`: {% if _mode == "shard_slot" %}No option in this slice matches.{% else %}No listed action is being executed right now.{% endif %}
 
 Return JSON: `{"action": "<key or none>"}`
 {% else %}
 ## Action Rubric
 {% if exists("action_description_text") and action_description_text != "" %}
 {{ action_description_text }}
+{% endif %}
+{% if exists("bound_slots_summary") and bound_slots_summary != "" %}
+## Bound Parameters So Far
+{{ bound_slots_summary }}
 {% endif %}
 
 ## Parameters to Extract
