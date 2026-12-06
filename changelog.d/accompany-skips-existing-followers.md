@@ -1,6 +1,6 @@
 ---
-title: Followers already with you starting a second follow
+title: Followers already with you getting a second, stacked follow
 area: Game Integration
 kind: fix
 ---
-A hired vanilla follower, or one from a follower framework that marks its companions as teammates, could start a second follow. They no longer do.
+Asking a hired vanilla follower, or a framework follower marked as your teammate, to come along no longer stacks SkyrimNet's follow on theirs.
