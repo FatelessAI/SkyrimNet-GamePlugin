@@ -107,7 +107,17 @@ EndFunction
 ; foreign running package means the follow override is not winning (another mod's quest-alias package or a
 ; higher-priority override has the actor).
 Bool Function IsFollowDisplaced(Actor akActor)
-    if !akActor || !SkyrimNetApi.HasPackage(akActor, "FollowPlayer")
+    if !akActor
+        return false
+    endif
+
+    ; Cheapest test first: while SkyrimNet's follow (or its dialogue package) runs, nothing is displaced.
+    Package running = akActor.GetCurrentPackage()
+    if !running || running == packageFollowPlayer || running == packageDialoguePlayer || running == packageDialogueNPC
+        return false
+    endif
+
+    if !SkyrimNetApi.HasPackage(akActor, "FollowPlayer")
         return false
     endif
 
@@ -123,11 +133,6 @@ Bool Function IsFollowDisplaced(Actor akActor)
     endif
 
     if akActor.IsInCombat() || akActor.GetCurrentScene() || akActor.GetSitState() != 0 || akActor.IsOnMount()
-        return false
-    endif
-
-    Package running = akActor.GetCurrentPackage()
-    if !running || running == packageFollowPlayer || running == packageDialoguePlayer || running == packageDialogueNPC
         return false
     endif
 
