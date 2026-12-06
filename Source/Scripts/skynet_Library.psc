@@ -164,7 +164,7 @@ Function StartFollow_Execute(Actor akActor)
     ; vanilla wait, -1 or 2 a follower framework's dismiss or park marker, anything else) takes the path below as
     ; before, so a waiting, dismissed or parked follower still comes. The deferral writes nothing.
     if !SkyrimNetApi.HasPackage(akActor, "FollowPlayer") && FollowsPlayerOutsideSkyrimNet(akActor) && akActor.GetAV("WaitingForPlayer") == 0
-        Debug.Trace("[SkyrimNetInternal] StartFollow_Execute: " + akActor.GetDisplayName() + " already follows the player; deferring to that follow.")
+        Debug.Trace("[SkyrimNetInternal] StartFollow_Execute: " + akActor.GetDisplayName() + " is marked as following the player (teammate/CurrentFollowerFaction, WaitingForPlayer 0); deferring to that follow.")
         return
     endif
 
