@@ -100,8 +100,37 @@ Bool Function RegisterBasicActions()
     return true
 EndFunction
 
+; True when SkyrimNet has a FollowPlayer row for akActor but the actor is running a package that is neither
+; SkyrimNet's follow package nor one of its two dialogue packages, and nothing explains that: no hold, not in
+; combat, no scene, not seated, not mounted, 3D loaded, a package is running. Any of those = unknown = false,
+; so a caller keeps its old behaviour. A foreign running package means the follow override is not winning
+; (another mod's quest-alias package or a higher-priority override has the actor).
+Bool Function IsFollowDisplaced(Actor akActor)
+    if !akActor || !SkyrimNetApi.HasPackage(akActor, "FollowPlayer")
+        return false
+    endif
+
+    if SkyrimNetApi.IsHoldingPackages(akActor) || !akActor.Is3DLoaded()
+        return false
+    endif
+
+    if akActor.IsInCombat() || akActor.GetCurrentScene() || akActor.GetSitState() != 0 || akActor.IsOnMount()
+        return false
+    endif
+
+    Package running = akActor.GetCurrentPackage()
+    if !running || running == packageFollowPlayer || running == packageDialoguePlayer || running == packageDialogueNPC
+        return false
+    endif
+
+    Debug.Trace("[SkyrimNetInternal] IsFollowDisplaced: " + akActor.GetDisplayName() + " has a FollowPlayer row but is running " + running)
+    return true
+EndFunction
+
 Bool Function StartFollow_IsEligible(Actor akActor)
-    if SkyrimNetApi.HasPackage(akActor, "FollowPlayer") && akActor.GetAV("WaitingForPlayer") == 0
+    ; Already on SkyrimNet's follow and not waiting, unless another package has displaced that follow: then
+    ; Start Accompanying is offered again, subject to the checks below.
+    if SkyrimNetApi.HasPackage(akActor, "FollowPlayer") && akActor.GetAV("WaitingForPlayer") == 0 && !IsFollowDisplaced(akActor)
         return false
     endif
 
