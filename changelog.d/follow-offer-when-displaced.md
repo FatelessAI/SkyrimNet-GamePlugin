@@ -1,6 +1,6 @@
 ---
-title: Start Accompanying never offered again after another mod took over a follower
+title: NPCs another mod had taken over never agreed to follow you again
 area: Game Integration
 kind: fix
 ---
-Start Accompanying is offered again when another mod's AI package has replaced SkyrimNet's follow on an NPC.
+An NPC whose follow another mod's AI replaced can be asked to accompany you again, though that mod may still keep control.
