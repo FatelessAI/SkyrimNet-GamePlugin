@@ -129,7 +129,7 @@ enabled: true
 parameterMapping:
   - type: dynamic
     name: title
-    slot: song title
+    slot: song_title
     kind: choice
     choicesFrom: get_bard_known_song_choices(npc.UUID)
     open: true
@@ -160,8 +160,8 @@ Every v2 action must specify **either** a **Papyrus Quest Script** (3 fields) **
 |---|---|---|
 | `questEditorId` | Required for Papyrus actions | The **Editor ID** of the Quest in your `.esp`/`.esl`/`.esm` mod that holds the Papyrus script (e.g. `skynet_MainController`). |
 | `scriptName` | Required for Papyrus actions | The name of the Papyrus script attached to that Quest (e.g. `skynet_Library`). |
-| `executionFunctionName` | Required for Papyrus actions | The name of the function inside that script to run when the action fires (e.g. `StartFollow_Execute`). SkyrimNet automatically reads the compiled `.pex` script to learn each parameter's type (`Actor`, `Form`, `Int`, `Float`, `Bool`, `String`, or arrays like `Form[]`). |
-| `nativeHandler` | Required for C++ native actions | Calls a C++ handler registered inside SkyrimNet (or an SKSE C++ plugin) instead of a Papyrus script — no `.esp` quest or `.pex` script needed. Contains no spaces (built-in examples: `BardSinging.PlayKnownSong`, `BardSinging.ComposeSong`, `BardSinging.StopSong`). Omit `questEditorId`, `scriptName`, and `executionFunctionName` when using `nativeHandler`. Any `eligibilityRules` and `eventString` in the YAML still work normally alongside the C++ handler. |
+| `executionFunctionName` | Required for Papyrus actions | The name of the function inside that script to run when the action fires (e.g. `StartFollow_Execute`). SkyrimNet automatically reads the compiled `.pex` script to learn each parameter's type (`Actor`, `Form`, `Int`, `Float`, `Bool`, `String`, or typed arrays like `Form[]`, `Armor[]`, `Weapon[]`, `Spell[]`). |
+| `nativeHandler` | Required for C++ native actions | Calls a C++ handler registered inside SkyrimNet or by an SKSE C++ plugin via `PublicRegisterNativeActionHandler` (Public API v20) instead of a Papyrus script — no `.esp` quest or `.pex` script needed. Contains no spaces (built-in examples: `BardSinging.PlayKnownSong`, `BardSinging.ComposeSong`, `BardSinging.StopSong`). Omit `questEditorId`, `scriptName`, and `executionFunctionName` when using `nativeHandler`. Any `eligibilityRules` and `eventString` in the YAML still work normally alongside the C++ handler. |
 
 ### C. Safety, Confidence, Focus & Multi-Action Fields
 
@@ -201,9 +201,9 @@ Every entry in `parameterMapping` starts with `type`:
 
 | `type` | What Gets Passed to Your Function | Other Fields Used |
 |---|---|---|
-| `speaker` | Automatically passes the speaking NPC (`Actor`). | None — just write `- type: speaker`. |
-| `static` | Always passes a fixed constant value you choose. | `value:` (number, `true`/`false`, or string, e.g. `value: 10` or `value: "Whiterun"`). *(For `nativeHandler`, also include `name:`.)* |
-| `dynamic` | SkyrimNet picks the value from the conversation after the NPC speaks and converts it to your Papyrus parameter's type (`Actor`, `Form`, `Int`, `Float`, `Bool`, `String`, or typed arrays like `Form[]`). | `name`, `slot`, `kind`, `description`, plus any optional modifiers below. |
+| `speaker` | Automatically passes the speaking NPC (`Actor`) to Papyrus. *(Unneeded on `nativeHandler` actions, whose C++ callback already receives the speaker's `uint64_t entityUuid` as its first argument; if included there, serializes `"speaker"` as a hex UUID string.)* | None — just write `- type: speaker`. |
+| `static` | Always passes a fixed constant value you choose. | `value:` (number, `true`/`false`, or string, e.g. `value: 10` or `value: "Whiterun"`). *(For `nativeHandler`, always include `name:` so it appears in `paramsJson`.)* |
+| `dynamic` | SkyrimNet picks the value from the conversation after the NPC speaks and converts it to your Papyrus parameter's type (`Actor`, `Form`, `Int`, `Float`, `Bool`, `String`, or typed arrays like `Form[]`, `Armor[]`, `Weapon[]`, `Spell[]`) — or serializes it into `paramsJson[name]` for `nativeHandler` (`kind: actor` binds a `uint64_t` `EntityUUID`, convertible via `PublicUUIDToFormID`). | `name`, `slot`, `kind`, `description`, plus any optional modifiers below. |
 | `dynamic_uuid` | Same as `dynamic` for choosing an actor/entity, except it passes SkyrimNet's internal **UUID** (a unique numeric ID SkyrimNet assigns to every character, including virtual off-screen characters) instead of a Papyrus `Actor` object. Use only when calling a mod function built for SkyrimNet UUIDs. | Same as `dynamic` (`kind: actor`). |
 
 ---
@@ -215,10 +215,10 @@ Every `type: dynamic` (or `dynamic_uuid`) parameter in `version: 2` **must** set
 | `kind` | Plain Meaning | Matching Papyrus Types | Required Extra Fields |
 |---|---|---|---|
 | `actor` | A person or creature in the scene. Automatically hides a sneaking player who hasn't been detected. | `Actor`, `Actor[]` *(or `Int`/`String` with `dynamic_uuid`)* | None (`choicesFrom` defaults to `get_nearby_actor_choices(npc.UUID)` automatically, or you can supply your own). |
-| `choice` | One option (or multiple with `many: true`) picked from a list of items, spells, furniture, locations, or modes. | `Form`, `ObjectReference`, `Spell`, `String`, `Int`, or arrays (`Form[]`, `String[]`, etc.) | Must set **either** `choices` (a fixed list in YAML) **or** `choicesFrom` (a live list from a game decorator). |
+| `choice` | One option (or multiple with `many: true`) picked from a list of items, spells, furniture, locations, or modes. | `Form`, `ObjectReference`, `Spell`, `String`, `Int`, or arrays (`Form[]`, `Armor[]`, `Weapon[]`, `Spell[]`, `String[]`, etc.) | Must set **either** `choices` (a fixed list in YAML) **or** `choicesFrom` (a live list from a game decorator). |
 | `number` | A whole or decimal number (gold, item count, hours, distance). Understands digits (`50`), English words (`"fifty"`), and named `buckets` ranges. | `Int`, `Float`, `Int[]`, `Float[]` | None (`min`, `max`, and `buckets` are optional). |
 | `bool` *(or `flag`)* | A yes/no (`true` or `false`) switch. | `Bool`, `Bool[]` | None. |
-| `text` | Open free-form text written from what was said (a letter's message, a song topic, a custom reason). | `String`, `String[]` | None. |
+| `text` | Open free-form text written from what was said (a letter's message, a song topic, a custom reason). On mixed `version: 2` actions, sibling closed slots and the 4-way commitment gate still run on the decision model first before extracting the `text` slot. | `String`, `String[]` | None. |
 
 ---
 
@@ -227,7 +227,7 @@ Every `type: dynamic` (or `dynamic_uuid`) parameter in `version: 2` **must** set
 | Field | Applies To | Default | What It Does |
 |---|---|---|---|
 | `name` | All `dynamic` | — | **Required.** Parameter name matching your Papyrus function or `nativeHandler` (e.g. `akRecipient`, `aiGold`, `title`). |
-| `slot` | All `dynamic` | Uses `name` | Plain-English name for what is being picked (e.g. `recipient`, `gold amount`, `song title`). Must be unique inside the action. Can also be used directly in `eventString` (like `{{ recipient }}`). |
+| `slot` | All `dynamic` | Uses `name` | Unique identifier for what is being picked (prefer single words or `snake_case`, e.g. `recipient`, `gold_amount`, `song_title`). Can be used directly in `eventString` and `choicesFrom` as `{{ recipient }}` or `{{ gold_amount }}` when it has no spaces (if a `slot` name has spaces, use `{{ <paramName> }}` or `bound_slots.<paramName>` instead, since `{{ gold amount }}` is invalid Inja syntax). |
 | `description` | All `dynamic` | `""` | Plain-English explanation of what belongs in this parameter (supports `{{ ... }}` placeholders). |
 | `optional` | All `dynamic` | `false` | • **`false`**: If the conversation didn't specify a value (and `infer` is `false`), SkyrimNet **cancels** the action safely and records a private speaker-only note so the NPC knows why it didn't happen (for example, nobody said *how much* gold).<br>• **`true`**: The action still runs and uses `default` when unspoken. |
 | `default` | All `dynamic` | Unset | Fallback value used when `optional: true` and no value was stated in dialogue (e.g. `default: 1` or `default: "polite"`). |
@@ -236,7 +236,7 @@ Every `type: dynamic` (or `dynamic_uuid`) parameter in `version: 2` **must** set
 | `choices` | `choice` | `[]` | Fixed list of allowed options written directly in YAML. Supports 3 formats (shown below). |
 | `choicesFrom` | `actor`, `choice` | `""` *(or nearby actors for `actor`)* | A decorator function call that returns live options from the game, e.g. `get_actor_inventory_choices(npc.UUID)` (you can write it with or without `{{ ... }}`). Custom mod decorators simply return an array of `{value, label, display}` objects: `value` is sent to Papyrus, `label` is shown to the AI picker, and `display` (optional) is used in `eventString`. |
 | `open` | `choice` | `false` | When `true`, adds an `"other (spoken in dialogue)"` option to the list. If the player/NPC names something not in `choices` / `choicesFrom` (such as requesting a song title not in the cache), SkyrimNet extracts the spoken phrase instead of failing. |
-| `many` | `actor`, `choice` | `false` | When `true`, lets SkyrimNet pick **multiple** options at once (for example, equipping a full set of armor pieces or selecting two scene partners) and passes them as a typed Papyrus array (`Actor[]`, `Form[]`, `String[]`, etc.). |
+| `many` | `actor`, `choice` | `false` | When `true`, lets SkyrimNet pick **multiple** options at once (for example, equipping a full set of armor pieces or selecting two scene partners) and passes them as a typed Papyrus array (`Actor[]`, `Form[]`, `Armor[]`, `Weapon[]`, `Spell[]`, `String[]`, etc.). |
 | `min` / `max` | `number` | Unbounded | Lowest and highest allowed number (`min` must be `<= max`). Any chosen number outside this range is clamped into `[min, max]`. |
 | `buckets` | `number` | `[]` | Named ranges for approximate amounts when no exact number was spoken (for example *"a small tip"* vs *"a generous reward"*). Format shown below. |
 | `useNearbyActors` | Legacy v1 | `true` | Old v1 flag; not needed in v2 because `kind: actor` automatically lists nearby actors. |
@@ -285,7 +285,7 @@ Use `buckets` when players or NPCs might say words like *"a few coins"* or *"a h
 ```yaml
 - type: dynamic
   name: aiGold
-  slot: gold amount
+  slot: gold_amount
   kind: number
   min: 1
   max: 1000

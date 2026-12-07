@@ -143,7 +143,7 @@ Keep your `parameterMapping` entries in the **exact same order** as your Papyrus
 ```yaml
   - type: dynamic
     name: asStyle
-    slot: combat style
+    slot: combat_style
     kind: choice
     choices:
       aggressive: Rush into melee and press the attack.
@@ -180,7 +180,7 @@ Keep your `parameterMapping` entries in the **exact same order** as your Papyrus
 ```yaml
   - type: dynamic
     name: aiAmount
-    slot: gold amount
+    slot: gold_amount
     kind: number
     min: 1
     max: 500
@@ -264,7 +264,8 @@ Common validation messages and quick fixes:
 - **Separate temporary travel from permanent recruitment:** Keep casual `follow along` / `stop following` (`risk: normal`) distinct from permanent follower-framework `join as companion` / `dismiss companion` (`risk: high`).
 - **Use `is_effectively_following` instead of `is_follower`:** Gate `follow along` on `is_effectively_following == false` and `wait here` on `is_effectively_following == true` so waiting followers can be asked to follow again, and clarify in `wait here`'s `description` that *"walk ahead and meet me at the inn"* is **not** waiting on this spot.
 - **Two-step shopping (`dependsOn`):** When buying from a nearby merchant, bind `vendor` (`kind: actor`) first, then set `dependsOn: vendor` on the `item` parameter (`choicesFrom: "get_merchant_choices(bound_slots.akVendor)"`).
-- **Full outfits (`many: true`):** On `EquipArmor`, set `many: true` on a `Form[]` parameter so an NPC can put on helmet, cuirass, and boots in one turn.
+- **Full outfits (`many: true`):** On `EquipArmor`, set `many: true` on a `Form[]` (or derived `Armor[]`, `Weapon[]`, `Spell[]`) parameter so an NPC can put on helmet, cuirass, and boots in one turn.
+- **SKSE C++ plugins (`nativeHandler`, Public API v20):** C++ mods can skip Papyrus quest wrappers by calling `PublicRegisterNativeActionHandler` and setting `nativeHandler: MyMod.DoAction` in YAML (omit `- type: speaker`, include `name:` on any `- type: static` entry, and convert `kind: actor` `uint64_t` `EntityUUID` values via `PublicUUIDToFormID`).
 
 ### 2. Relationship & Consequence Packs
 - **Show real consequences in `summary`:** Set `focusWhen: true` on major relationship turning points and use `{{ ... }}` placeholders in `summary` so the NPC sees side effects before agreeing (e.g. `"Accept marriage—will end your current romance with {{ otherPartner }}."`).

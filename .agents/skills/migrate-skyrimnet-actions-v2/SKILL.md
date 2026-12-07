@@ -4,7 +4,8 @@ description: >-
   Migrate SkyrimNet version 1 custom action YAML files (and plugin manifests) to Actions v2.0,
   or author new version 2 SkyrimNet actions and category files. Activate whenever the user asks
   to upgrade, port, convert, or create SkyrimNet actions/*.yaml files, flatten SUB_CATEGORY
-  folders, wire choicesFrom decorators, or validate a SkyrimNet action plugin.
+  folders, wire choicesFrom decorators, bind Public API v20 nativeHandler actions, or validate
+  a SkyrimNet action plugin.
 ---
 
 # Migrate & Author SkyrimNet Actions v2.0
@@ -20,8 +21,8 @@ Use this runbook whenever porting a SkyrimNet plugin's `actions/*.yaml` files fr
    - Separate **empty `SUB_CATEGORY` folder files** (`customCategory` set, `executionFunctionName` and `nativeHandler` both empty) from **executable leaf actions**.
    - Map every parent `customCategory` (and nested `customParentCategory` chain) to its `eligibilityRules` so no parent eligibility check is lost when folder files are removed.
 3. **Verify target signatures & mod decorators:**
-   - If Papyrus `.psc` source files (or live `skyrimnet-mcp` tools like `get_quest_script_functions` / `get_decorators`) are available, inspect the exact parameter order and Papyrus types (`Actor`, `Form`, `ObjectReference`, `Spell`, `Int`, `Float`, `Bool`, `String`, or typed arrays `Actor[]`, `Form[]`, `String[]`, etc.) and any custom C++/Papyrus decorators the mod registers for `choicesFrom` or `eligibilityRules`.
-   - Note whether any Papyrus wrapper can be upgraded from fragile name-string lookup (`String asItemName`) to direct typed parameters (`Form akItem`, `Form[] akOutfit`, `Actor akTarget`), **only** if the user wants `.psc`/`.pex` changes too; otherwise keep the existing Papyrus signature and parameter order intact.
+   - If Papyrus `.psc` source files (or live `skyrimnet-mcp` tools like `get_quest_script_functions` / `get_decorators`) are available, inspect the exact parameter order and Papyrus types (`Actor`, `Form`, `ObjectReference`, `Spell`, `Int`, `Float`, `Bool`, `String`, or typed arrays including `Actor[]`, `Form[]`, `String[]`, and derived form arrays like `Armor[]`, `Weapon[]`, `Spell[]`, `Keyword[]`, `Faction[]`) and any custom C++/Papyrus decorators the mod registers for `choicesFrom` or `eligibilityRules`.
+   - Note whether any Papyrus wrapper can be upgraded from fragile name-string lookup (`String asItemName`) to direct typed parameters (`Form akItem`, `Armor[] akOutfit`, `Actor akTarget`), or whether an SKSE C++ mod wants to replace a Papyrus quest trampoline with a `nativeHandler` registered via `PublicRegisterNativeActionHandler` (Public API v20) — **only** if the user wants `.psc`/`.pex` or C++ changes too; otherwise keep the existing Papyrus signature and parameter order intact.
 
 ---
 
@@ -69,23 +70,24 @@ Add `"action_contract_version": 2` to `manifest.json` once all `actions/*.yaml` 
 ### 3. Execution Target (Mutually Exclusive)
 Set **one** target — never both:
 - **Papyrus Quest Script:** `questEditorId`, `scriptName`, `executionFunctionName`
-- **C++ Native Handler:** `nativeHandler` (no whitespace, e.g. `BardSinging.PlayKnownSong`; omit `questEditorId`, `scriptName`, and `executionFunctionName`)
+- **C++ Native Handler:** `nativeHandler` (no whitespace, e.g. `BardSinging.PlayKnownSong` or an SKSE plugin ID registered via `PublicRegisterNativeActionHandler` in Public API v20; omit `questEditorId`, `scriptName`, and `executionFunctionName`).
+  - **`nativeHandler` parameter conventions:** The C++ callback receives `(uint64_t entityUuid, const char* paramsJson)` directly, so omit `- type: speaker` from `parameterMapping` unless your JSON parser specifically expects a `"speaker"` hex-string field. Always include `name:` on `- type: static` entries so they serialize into `paramsJson`. Dynamic `kind: actor` slots bind a 64-bit integer `EntityUUID` (`uint64_t`, validated live before queueing and convertible on the game thread via `PublicUUIDToFormID`).
 
-### 4. Convert `parameterMapping` (Preserve Exact Positional Order!)
-Keep `- type: speaker` and `- type: static` (`value: ...`) at their exact indices. Upgrade every `- type: dynamic` (and `dynamic_uuid`) entry with `slot` (unique plain-English name, e.g. `recipient`, `gold amount`) and `kind`:
+### 4. Convert `parameterMapping` (Preserve Exact Positional Order for Papyrus!)
+For Papyrus actions, keep `- type: speaker` and `- type: static` (`value: ...`) at their exact indices. Upgrade every `- type: dynamic` (and `dynamic_uuid`) entry with `slot` (unique single-word or `snake_case` identifier, e.g. `recipient`, `gold_amount`, `song_title`) and `kind`:
 
 | v1 Parameter Pattern | v2 `kind` & Modifiers |
 |---|---|
-| Target `Actor` (`useNearbyActors: true`) | `kind: actor`, `choicesFrom: get_nearby_actor_choices(npc.UUID)` (remove `useNearbyActors`). Add `many: true` for `Actor[]`. |
+| Target `Actor` (`useNearbyActors: true`) | `kind: actor`, `choicesFrom: get_nearby_actor_choices(npc.UUID)` (optional default; remove `useNearbyActors`). Add `many: true` for `Actor[]`. |
 | Pipe enum in description (`"a\|b\|c"`) | `kind: choice` with `choices:` (`[a, b, c]`, `{a: "criterion", ...}`, or `[{key, display, criterion, minConfidence}]`). |
-| Carried item / worn gear / spell / furniture / world ref | `kind: choice` with `choicesFrom:` (`get_actor_inventory_choices(npc.UUID)`, `get_worn_equipment_choices(npc.UUID)`, `get_actor_spell_choices(npc.UUID)`, `get_nearby_furniture_choices(npc.UUID)`, `get_nearby_object_choices(npc.UUID)`, `get_bard_known_song_choices(npc.UUID)`, or a mod decorator returning `[{value, label, display}]`). Add `open: true` if spoken custom text outside the list is valid; add `many: true` for array params (`Form[]`, `String[]`). |
+| Carried item / worn gear / spell / furniture / world ref | `kind: choice` with `choicesFrom:` (`get_actor_inventory_choices(npc.UUID)`, `get_worn_equipment_choices(npc.UUID)`, `get_actor_spell_choices(npc.UUID)`, `get_nearby_furniture_choices(npc.UUID)`, `get_nearby_object_choices(npc.UUID)`, `get_bard_known_song_choices(npc.UUID)`, or a mod decorator returning `[{value, label, display}]`). Add `open: true` if spoken custom text outside the list is valid; add `many: true` for array params (`Form[]`, `Armor[]`, `Weapon[]`, `Spell[]`, `String[]`, etc.). |
 | Gold, quantity, duration (`Int` / `Float`) | `kind: number` with `min:` / `max:`. Add `buckets: [{key, min, max, representative, criterion}]` if dialogue often uses approximate phrases (*"a few coins"*). |
-| Boolean toggle (`Bool`) | `kind: bool` (optional `optional: true`, `default: false`). |
-| Free-form prose (`String` message, topic, reason) | `kind: text` (optional `optional: true`, `default: ""`). |
+| Boolean toggle (`Bool`) | `kind: bool` (alias `flag` also accepted; optional `optional: true`, `default: false`). |
+| Free-form prose (`String` message, topic, reason) | `kind: text` (optional `optional: true`, `default: ""`). On mixed `version: 2` actions, Jev still binds all sibling closed slots and runs the 4-way commitment gate first, calling `ActionExtractor` only for the `text`/`open` slot if Jev commits—still prefer `kind: choice` (`+ open: true`) when enumerable to avoid the extra chat call. |
 
 **Key slot modifiers:**
 - **`infer: false` (default) vs `infer: true`:** Keep `infer: false` when the target/item must be stated or clearly implied in dialogue. Set `infer: true` when unspoken scene context should pick the best fit (nearest furniture, scene pace/position, initiator, relationship tone).
-- **`dependsOn: <other param name or slot>`:** Use when a slot's `choicesFrom` depends on an earlier slot's bound value (available as `{{ bound_slots.<paramName> }}` and `{{ <slot> }}`). Must be acyclic.
+- **`dependsOn: <other param name or slot>`:** Use when a slot's `choicesFrom` depends on an earlier slot's bound value (available as `{{ bound_slots.<paramName> }}` and `{{ <slot> }}` when `<slot>` is a valid identifier without spaces). Must be acyclic.
 - **`optional` & `default`:** Set `optional: true` + `default: <val>` only when the action should still execute if the slot was omitted.
 
 ### 5. Set `risk`, `minConfidence`, `focusWhen`, `group` & `eventString`
@@ -93,18 +95,19 @@ Keep `- type: speaker` and `- type: static` (`value: ...`) at their exact indice
 - **`minConfidence`:** Optional `[0.0, 1.0]` override (e.g. `0.75`–`0.85` on irreversible relationship or crime actions).
 - **`focusWhen`:** Optional boolean (`true`/`false`), condition string (`"is_in_combat(npc.UUID)"`), or `eligibilityRules` array to expand `summary` in situational moments.
 - **`group` + `exclusive: true`:** Add on mutually exclusive sibling actions (e.g. `group: follower_state` across `follow along`, `wait here`, `stop following`).
-- **`eventString`:** Reference `{{ actor.name }}`, `{{ player.name }}`, and `{{ <slot> }}` or `{{ <paramName> }}` (both automatically render human-readable display labels instead of raw UUIDs or hex FormIDs).
+- **`eventString` & `confirmationText`:** Reference `{{ actor.name }}`, `{{ player.name }}`, and `{{ <slot> }}` or `{{ <paramName> }}` (both automatically render human-readable display labels instead of raw UUIDs or hex FormIDs).
 
 ---
 
 ## Hard Rules & Pitfalls to Avoid
 
 1. **Never write `papyrusType:` in YAML:** SkyrimNet reflects Papyrus parameter types automatically from the compiled `.pex` script (or `NativeActionRegistry`).
-2. **Never write `risk: low`:** Only `normal`, `medium`, and `high` are valid (`ACTION_V2_RISK`).
-3. **Never leave `comparisonOperator` blank** in `eligibilityRules` or rule-based `focusWhen` (`==`, `!=`, `>`, `<`, `>=`, `<=`, `contains`, `not_contains`, `is_null`, `is_not_null`, `is_empty`, `is_not_empty`).
-4. **Use `currentActor` and `player` in `eligibilityRules` `arguments`:** Never write `npc.UUID` or `actor.UUID` inside `eligibilityRules` `arguments` (`npc.UUID` is for Inja expressions like `choicesFrom: get_nearby_actor_choices(npc.UUID)`).
-5. **Prefer `is_effectively_following` over `is_follower`** when gating temporary `follow along` vs `wait here` actions so waiting followers can be asked to follow again.
-6. **Never change `parameterMapping` order** unless the underlying `.psc` + compiled `.pex` function signature was intentionally changed to match.
+2. **Never put spaces inside `{{ <slot> }}` Inja expressions:** Prefer single-word or `snake_case` `slot` names (`gold_amount`, `song_title`, `recipient`). If a `slot` name contains spaces, reference `{{ <paramName> }}` (or `bound_slots.<paramName>`) in `eventString`, `confirmationText`, and `choicesFrom`—writing `{{ gold amount }}` fails Inja parsing (`ACTION_V2_TEMPLATE`).
+3. **Never write `risk: low`:** Only `normal`, `medium`, and `high` are valid (`ACTION_V2_RISK`).
+4. **Never leave `comparisonOperator` blank** in `eligibilityRules` or rule-based `focusWhen` (`==`, `!=`, `>`, `<`, `>=`, `<=`, `contains`, `not_contains`, `is_null`, `is_not_null`, `is_empty`, `is_not_empty`).
+5. **Use `currentActor` and `player` in `eligibilityRules` `arguments`:** Never write `npc.UUID` or `actor.UUID` inside `eligibilityRules` `arguments` (`npc.UUID` is for Inja expressions like `choicesFrom: get_nearby_actor_choices(npc.UUID)`).
+6. **Prefer `is_effectively_following` over `is_follower`** when gating temporary `follow along` vs `wait here` actions so waiting followers can be asked to follow again.
+7. **Never change `parameterMapping` order on Papyrus actions** unless the underlying `.psc` + compiled `.pex` function signature was intentionally changed to match.
 
 ---
 
