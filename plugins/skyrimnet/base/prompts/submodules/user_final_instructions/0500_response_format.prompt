@@ -73,7 +73,7 @@ Remember you and "{{ _dl.name }}" are one being. What {{ _dl.name }} knows, you 
 {% if is_narration_enabled() %}
 - **Dialogue alone is the norm.** Only add narration for high-impact moments—tension, intimacy, danger.
 - Narration should appear in roughly 1 in 4 responses, not every response.
-{% if default(actions_v2_enabled, false) or (embed_actions_in_dialogue and eligible_actions and length(eligible_actions) > 0) %}
+{% if default(actions_v2_enabled, false) %}
 - ACTIONS are how you physically interact with the game world—attacking, trading, following, etc. Use them instead of narration for this.
 - Narration is flavor only—your character's body language, facial expressions, or physical reactions. It doesn't make things happen.
 {% else %}

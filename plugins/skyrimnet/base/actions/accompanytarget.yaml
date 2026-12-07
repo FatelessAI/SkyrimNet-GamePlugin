@@ -4,6 +4,9 @@ label: follow along
 summary: "Start following and travelling with {{ player.name }} right now."
 description: "Start accompanying {{ player.name }}. Only use this when you are sure that you want to stop what you're doing and follow {{ player.name }} to another location, and {{ player.name }} has specifically requested it."
 category: follower
+risk: normal
+group: follower_state
+exclusive: true
 questEditorId: skynet_MainController
 scriptName: skynet_Library
 executionFunctionName: StartFollow_Execute

@@ -4,6 +4,9 @@ label: stop following
 summary: "Stop following {{ player.name }} and go your own way now."
 description: "Stop accompanying {{ player.name }}. Use this when you are done accompanying them, or want to go home."
 category: follower
+risk: normal
+group: follower_state
+exclusive: true
 questEditorId: skynet_MainController
 scriptName: skynet_Library
 executionFunctionName: StopFollow_Execute

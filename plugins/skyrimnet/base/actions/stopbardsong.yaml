@@ -4,6 +4,9 @@ label: stop singing
 summary: "Stop performing the current song immediately."
 description: "Stop the song you are performing right now. Use this only when you are singing and {{ player.name }} asks you to stop, be quiet, or shut up."
 category: expression
+risk: normal
+group: bard_song
+exclusive: true
 nativeHandler: BardSinging.StopSong
 defaultPriority: 3
 enabled: true

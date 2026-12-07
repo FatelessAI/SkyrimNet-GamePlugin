@@ -4,11 +4,11 @@
 
 ## What Are Actions?
 
-Actions are YAML files that:
-- Define behaviors NPCs can perform in response to dialogue
-- Map to specific Papyrus script functions
-- Include eligibility rules (who can perform the action)
-- Expose parameters the LLM can fill at runtime
+Actions are YAML files under a plugin's `actions/` root (`version: 2` contract; see **[ACTIONS_V2_REFERENCE.md](ACTIONS_V2_REFERENCE.md)** for the full schema, standard categories, slot modifiers, Dashboard **"Upgrade to v2"** helper, and `SeverActions` / `M.A.R.A.S` / `OStimNet` authoring patterns) that:
+- Group into SkyrimNet's 10 standard categories (`combat`, `follower`, `movement`, `items`, `economy`, `magic`, `expression`, `relationships`, `intimacy`, `world`) with a concise natural `label` and 1-line `summary`
+- Map to specific Papyrus quest script functions (or registered C++ native handlers)
+- Include eligibility rules (who can perform the action right now)
+- Declare typed `ParamSpec` slots (`actor`, `choice`, `number`, `bool`, `text`) bound post-reply by the Decisions model or unified JSON-schema Extractor
 
 ---
 
@@ -168,7 +168,8 @@ mcp_skyrimnet-mcp_get_decorators:
 | `is_in_faction` | `actor`, `factionEditorID` | boolean | Faction membership |
 | `get_faction_rank` | `actor`, `factionEditorID` | integer | Faction rank |
 | `get_actor_value` | `actor`, `avName` | number | Skills, stats |
-| `is_follower` | `actor` | boolean | Follower check |
+| `is_follower` | `actor` | boolean | Vanilla/framework follower check |
+| `is_effectively_following` | `actor` | boolean | Active non-waiting `FollowPlayer` / `kFollow` package check (unclobbered) |
 | `is_in_combat` | `actor` | boolean | Combat state |
 | `is_hostile_to_actor` | `actor`, `otherActor` | boolean | Hostility |
 | `distance_between` | `actor`, `otherActor` | number | Proximity (game units) |
@@ -235,21 +236,32 @@ description: "Opens trade menu. Only works for merchants not in combat."
 description: "Use ONLY if {{ player.name }} asks to trade and you agree. Otherwise, do NOT use this action."
 ```
 
-### Step 4.3: Construct YAML Structure
+### Step 4.3: Construct `version: 2` YAML Structure
+
+See [ACTIONS_V2_REFERENCE.md](ACTIONS_V2_REFERENCE.md) for all slot kinds (`actor`, `choice`, `number`, `bool`, `text`), `choicesFrom` decorators, `buckets`, `infer`, `open`, `many`, and `dependsOn`.
 
 ```yaml
-name: "ActionName"
-description: "Description for LLM decision-making"
+version: 2
+name: "ActionName"                  # Must match filename stem (`actionname.yaml`)
+label: "natural verb phrase"        # 2-4 lowercase words emitted in <game_action>label</game_action>
+summary: "One-line menu hint (<= 160 chars, Inja-enabled)."
+description: "Detailed rubric explaining what the action does and when the speaker commits to it right now."
+category: "items"                   # combat | follower | movement | items | economy | magic | expression | relationships | intimacy | world
+risk: "normal"                      # low | normal | high
 
 questEditorId: "QuestEditorID"
 scriptName: "ScriptName"
 executionFunctionName: "FunctionName"
 
 parameterMapping:
-  - type: "speaker"        # First param: the NPC
+  - type: "speaker"                 # First param: the NPC
   - type: "dynamic"
-    name: "param_name"
-    description: "Description for LLM"
+    name: "akTarget"
+    papyrusType: "Actor"
+    slot: "target"
+    kind: "actor"
+    choicesFrom: "get_nearby_actor_choices(npc.UUID)"
+    description: "Who this action targets right now."
   - type: "static"
     value: "fixed_value"
 
@@ -264,7 +276,7 @@ eligibilityRules:
 
 tags: []
 
-eventString: "{{ actor.name }} performed the action for {{ player.name }}"
+eventString: "{{ actor.name }} performed the action on {{ target }}"
 isShortLived: false
 
 enabled: true
@@ -374,7 +386,7 @@ mcp_skyrimnet-mcp_execute_quest_function:
 | `{{ player.name }}` | Player's name |
 | `{{ player.UUID }}` | Player's UUID |
 | `{{ action_name }}` | Name of the action |
-| `{{ param_name }}` | Any dynamic parameter by name |
+| `{{ param_name }}` / `{{ slot_name }}` | Human-readable display label of any dynamic parameter/slot (never raw UUIDs or hex FormIDs) |
 
 **For pronouns, use `decnpc()`:**
 ```

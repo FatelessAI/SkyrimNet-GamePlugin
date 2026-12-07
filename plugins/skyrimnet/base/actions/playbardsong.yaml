@@ -4,6 +4,9 @@ label: sing a song
 summary: "Begin performing a song you already know right now."
 description: "Start performing a song you already know. Use this only when you are about to sing right now, because {{ player.name }} asked for a song or agreed to hear one. Set title to the song's title, or to what {{ player.name }} asked for in a few words. Do not use this to write a new song."
 category: expression
+risk: normal
+group: bard_song
+exclusive: true
 nativeHandler: BardSinging.PlayKnownSong
 defaultPriority: 5
 enabled: true

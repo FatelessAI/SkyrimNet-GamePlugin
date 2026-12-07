@@ -1,9 +1,12 @@
 version: 2
 name: WaitHere
 label: wait here
-summary: "Stay put at this spot until {{ player.name }} returns."
-description: "Wait for {{ player.name }} at the current location temporarily. Only use this when {{ player.name }} has specifically requested it."
+summary: "Stay put at this exact spot until {{ player.name }} returns."
+description: "Stay put at your current spot temporarily until {{ player.name }} comes back. Use ONLY when {{ player.name }} asks you to wait right here—never when asked to walk ahead, meet up, or wait at another destination."
 category: follower
+risk: normal
+group: follower_state
+exclusive: true
 questEditorId: skynet_MainController
 scriptName: skynet_Library
 executionFunctionName: PauseFollow_Execute
@@ -19,10 +22,9 @@ eligibilityRules:
           - 544027
         comparisonOperator: "=="
         expectedValue: false
-      - decoratorName: has_package
+      - decoratorName: is_effectively_following
         arguments:
           - currentActor
-          - FollowPlayer
         comparisonOperator: "=="
         expectedValue: true
       - decoratorName: get_actor_value
