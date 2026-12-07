@@ -96,6 +96,35 @@ None of the options in this group matches the target or value specified in the e
 Other spoken value: the exchange clearly names a specific value that is not among the listed options.
 [ end state ]
 
+[ state _meta_many_shard_instructions ]
+Decide whether ANY item in the `{SHARD_ITEMS}` group was selected, requested, or included for `{SLOT}` (`{SLOT_DESC}`) in {{ _spk_name }}'s `{ACTION}` action in `current_exchange` (or active `recent_history`).
+[ end state ]
+
+[ state _meta_many_shard_true ]
+Yes: at least one item in `{SHARD_ITEMS}` is included or targeted for `{SLOT}` in this exchange.
+[ end state ]
+
+[ state _meta_many_shard_false ]
+No: none of the items in `{SHARD_ITEMS}` is included or targeted for `{SLOT}` in this exchange.
+[ end state ]
+
+[ state _meta_many_item_stated ]
+Decide whether `{ITEM}` is selected or included for `{SLOT}` (`{SLOT_DESC}`) in {{ _spk_name }}'s `{ACTION}` action in `current_exchange` (or active `recent_history`).
+Include `{ITEM}` ONLY when `current_exchange` or active `recent_history` names, requests, or clearly refers to `{ITEM}` (including an explicit group request such as "all of those potions" or "full armor set" that unmistakably covers `{ITEM}`).
+[ end state ]
+
+[ state _meta_many_item_inferred ]
+Decide whether `{ITEM}` is selected or included for `{SLOT}` (`{SLOT_DESC}`) in {{ _spk_name }}'s `{ACTION}` action based on `current_exchange`, `action_description`, and active `recent_history`.
+[ end state ]
+
+[ state _meta_many_item_true ]
+Include `{ITEM}` in `{SLOT}` for `{ACTION}` on this turn.
+[ end state ]
+
+[ state _meta_many_item_false ]
+Do not include `{ITEM}` in `{SLOT}` on this turn.
+[ end state ]
+
 [ state _meta_commit_instructions ]
 Judge whether {{ _spk_name }} is genuinely committing to execute `{ACTION}` (`action_description`) RIGHT NOW on this turn in `current_exchange`.
 Read `[SPOKEN REPLY]` in answer to `[LINE ANSWERED]` and active `recent_history` (ignoring turns before `*...passes...*` / `*...later...*` time skips or `[Now at ...]` location moves).{% if not _omit_thought %} If `[INTERNAL THOUGHT]` is present, treat it as subordinate: spoken words govern what happens in the world.{% endif %}
