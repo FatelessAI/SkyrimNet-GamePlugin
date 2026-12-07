@@ -1,16 +1,26 @@
-# Actions v2.0 Authoring & Migration Guide
+# Actions v2.0 Complete YAML Reference
 
-Actions v2.0 separates **dialogue generation** from **parameter binding**:
+This guide covers every field you can write in a SkyrimNet `version: 2` action file (`actions/*.yaml`), category file, and plugin `manifest.json`.
 
-1. **Compact 10-Category Menu (`components/action_menu.prompt`):** Eligible actions are grouped into 10 standard categories at the end of `dialogue_response.prompt`. Unfocused categories render as compact `label1, label2` lists; focused categories and actions expand 1-line Inja `summary` descriptions within a deterministic `1,500`-token budget.
-2. **Natural `<game_action>` Intent Tag:** The dialogue LLM speaks naturally in character and ends every reply with `<game_action>label</game_action>`, `<game_action>label | brief specifics</game_action>`, or `<game_action>none</game_action>` — never raw JSON, UUIDs, or hex FormIDs.
-3. **Typed Post-Reply Binding (`ActionV2Pipeline`):** After speech commits, SkyrimNet resolves shared/category labels (`ActionResolver`), binds typed slots and verifies immediate present-turn commitment (`ActionSlotBinder` on the `decisions` model, or `ActionExtractor` `json_schema` on `action_evaluation` when no decision provider is configured), and dispatches pre-bound UUIDs, FormIDs, scalars, and typed Papyrus arrays directly to Papyrus/C++.
+> **Migrating older v1 actions?** See **[MIGRATING_ACTIONS_V1_TO_V2.md](MIGRATING_ACTIONS_V1_TO_V2.md)** for a step-by-step upgrade guide with Before/After examples.
 
 ---
 
-## 1. Bundle Opt-In (`manifest.json`)
+## How Actions v2.0 Works (Plain Overview)
 
-Add `"action_contract_version": 2` to your plugin's `manifest.json` so `content-validate` enforces `version: 2` rules across every file under `actions/`:
+In Actions v1, the dialogue AI had to read giant JSON parameter instructions and write exact computer code like `ACTION: GiveItem PARAMS: {"akItem": "0x00012EB7"}` at the same time it was trying to roleplay. Small typos broke actions, and NPCs often triggered actions when merely talking or threatening.
+
+Actions v2.0 splits that job into three simple steps:
+
+1. **A Short Menu of Everyday Phrases:** At the bottom of the NPC's prompt, SkyrimNet lists only the actions the NPC is currently allowed to do, grouped into 10 everyday categories (like *Combat & Standoff* or *Trade & Coin*). Quiet categories just show short 2–4 word phrases (`follow along, wait here`). Relevant ("focused") categories add a 1-sentence summary for each action.
+2. **A Simple `<game_action>` Tag:** The NPC speaks naturally in character and ends its line with `<game_action>give item</game_action>`, `<game_action>give gold | 50 septims</game_action>`, or `<game_action>none</game_action>`. The dialogue AI never writes JSON, script names, or item IDs.
+3. **Automatic Follow-Up Check & Detail Picker:** After the NPC finishes speaking, SkyrimNet checks whether the NPC *actually agreed to act right now* (rather than joking, refusing, or saying *"pay me first"*), picks the exact nearby person, inventory item, or number from the conversation, and runs your game function.
+
+---
+
+## 1. Plugin `manifest.json` Setting
+
+Add `"action_contract_version": 2` to your plugin's `manifest.json`:
 
 ```json
 {
@@ -24,156 +34,373 @@ Add `"action_contract_version": 2` to your plugin's `manifest.json` so `content-
 }
 ```
 
-> Unported `version: 1` actions continue to load at runtime through `ActionV1Adapter`, which inherits parent `SUB_CATEGORY` `eligibilityRules`, maps legacy category aliases onto the 10 standard categories, derives natural labels/summaries, and routes closed `Actor`/`Bool`/`a|b|c` slots to the decision model and free-form parameters to `ActionExtractor`.
+- When `"action_contract_version": 2` is set in `manifest.json`, every file inside your `actions/` folder defaults to `version: 2`, and `content-validate` checks all of them against v2 rules.
+- Older `version: 1` actions from other mods still load and work automatically alongside v2 packs.
 
 ---
 
-## 2. Standard Categories (`kind: category`)
+## 2. Action File (`actions/<name>.yaml`) — All Top-Level Fields
 
-Every `version: 2` action sets `category:` to one of the 10 standard category IDs shipped in `skyrimnet.base/actions/cat_*.yaml`:
+Each `.yaml` file in `actions/` defines one action (unless `kind: category` is set; see [Section 4](#4-category-files-kind-category--all-fields)).
 
-| `category` ID | Display Name | Typical Actions & Default `focusWhen` |
-|---|---|---|
-| `combat` | Combat & Standoff | Attack, ceasefire, yield, arrest, intimidate, spare (`is_in_combat` / drawn weapons / guard dialogue) |
-| `follower` | Follower & Companion | Follow along, join as companion, wait here, stop following, dismiss (`is_effectively_following` / follower) |
-| `movement` | Movement & Posture | Walk to, sit, lie down, stand up, carriage travel (`JobCarriageFaction`) |
-| `items` | Items & Gear | Give, take, inspect pack, equip, unequip, consume |
-| `economy` | Trade & Coin | Barter, buy, sell, give gold, repay debt, rent room, train (`JobMerchantFaction` / innkeepers / trainers) |
-| `magic` | Magic & Spells | Heal, buff, ward, summon, cast spell |
-| `expression` | Expression & Music | Sing known song, compose song, stop singing, dance, gesture (`JobBardFaction`) |
-| `relationships` | Relationships & Commitments | Propose dating/marriage, breakup, divorce, affair milestones (`PlayerMarriedFaction` / Lover rank) |
-| `intimacy` | Intimacy & Affection | Start, guide, adjust pace/position, or end affectionate/intimate scenes |
-| `world` | World & Quests | Projected quest dialogue beats, doors, locks, campfires, world objects |
+> **Filename rule:** The filename before `.yaml` must match `name` (case does not matter). For example, `actions/giveitem.yaml` with `name: GiveItem` is valid; `actions/hand_over.yaml` with `name: GiveItem` will be rejected. Use only letters, numbers, `_`, and `-`.
 
-Category descriptor files (`actions/cat_<id>.yaml`) carry `kind: category`, `version: 2`, `name`, `categoryId`, `displayName`, `summary`, and optional `focusWhen` (boolean, Inja expression, or `eligibilityRules` array). Categories automatically stay focused for 2 turns after an action in that category executes.
-
----
-
-## 3. Action Schema (`version: 2`)
+### Complete Example (Papyrus Script Action)
 
 ```yaml
 version: 2
-name: GiveItem                      # Must match filename stem (`giveitem.yaml`, case-insensitive)
-label: give item                    # 2-4 lowercase natural words written inside <game_action>...</game_action>
+name: GiveItem
+label: give item
 summary: "Hand an item from your pack to someone nearby right now."
-description: >                      # Multi-line rubric read by the post-reply resolver & commitment gate
-  Physically hand a carried item to the recipient right now in this exchange.
-  Do NOT use when merely discussing items, promising something later, or setting a price first.
+description: >
+  Physically hand one of your carried items to the recipient right now in this exchange.
+  Do NOT use when merely discussing items, promising something later, or asking for coin first.
 category: items
-risk: normal                        # low | normal | high (high defaults to 0.70 4-way commitment gate + omits <internal_thought>)
-minConfidence: 0.60                 # Optional explicit commitment threshold override (0.0 - 1.0)
-focusWhen: false                    # Optional bool, Inja expression, or eligibilityRules array
-group: item_transfer                # Optional mutual-exclusion group within a single reply
-exclusive: true                     # At most one action per `group` fires per turn
+risk: normal
+minConfidence: 0.60
+focusWhen: false
+group: item_transfer
+exclusive: true
 
 questEditorId: MyMod_Controller
 scriptName: MyMod_Actions
 executionFunctionName: GiveItem_Execute
-defaultPriority: 5
+
 enabled: true
+defaultPriority: 5
+availableForVirtualNpc: false
+useConfirmationWindow: false
 
 parameterMapping:
   - type: speaker
   - type: dynamic
     name: akRecipient
-    papyrusType: Actor
     slot: recipient
     kind: actor
     choicesFrom: get_nearby_actor_choices(npc.UUID)
     description: "Who receives the item right now."
   - type: dynamic
     name: akItem
-    papyrusType: Form
     slot: item
     kind: choice
     choicesFrom: get_actor_inventory_choices(npc.UUID)
     description: "Which item from {{ decnpc(npc.UUID).name }}'s inventory is handed over."
   - type: dynamic
     name: aiCount
-    papyrusType: Int
     slot: quantity
     kind: number
     min: 1
     max: 100
+    optional: true
     default: 1
-    description: "How many copies to hand over (defaults to 1 when unspecified)."
+    description: "How many copies to hand over (defaults to 1 if not stated)."
+
+eligibilityRules:
+  - conditions:
+      - decoratorName: is_in_combat
+        arguments: [currentActor]
+        comparisonOperator: "=="
+        expectedValue: false
+    logicalOperator: AND
+    required: true
 
 eventString: "{{ actor.name }} handed {{ quantity }}x {{ item }} to {{ recipient }}."
 isShortLived: false
 ```
 
-### Key Action Fields
-- **`label` (required):** Short lowercase verb phrase (`follow along`, `give gold`, `propose marriage`). Multiple actions may intentionally share a `label` when they represent variants of one conversational beat — `ActionResolver` picks the exact action post-reply using each action's `description`.
-- **`summary` (required):** Single-line (`<= 160` chars, Inja-enabled) menu hint shown when the category or action is focused.
-- **`description` (required):** Detailed semantic rubric evaluated after speech by `ActionResolver` and `ActionSlotBinder`. State positive commitment criteria and common false-positive traps (threats, unmet preconditions, future plans).
-- **`risk` & `minConfidence`:**
-  - `low`: `0.0` gate floor unless `minConfidence` is set (e.g., harmless posture/gesture).
-  - `normal` (default): `0.60` gate floor when parameterized or `minConfidence` set.
-  - `high`: `0.70` 4-way commitment gate floor (`committed_now` vs `conditional_prerequisite` / `threat_hypothetical_or_future` / `not_committed`), omits `<internal_thought>` so private irritation cannot suppress/trigger irreversible actions, and extracts spoken number words strictly from the speaker's line.
-- **`eventString` Display Overlay:** Both `{{ akItem }}` (`name`) and `{{ item }}` (`slot`) resolve to the human-readable **display label** (`"Fine Iron Sword"`, `"Lydia"`) rather than raw hex FormIDs or UUIDs.
+### Complete Example (Built-In C++ `nativeHandler` Action)
+
+```yaml
+version: 2
+name: PLAYBARDSONG
+label: sing a song
+summary: "Begin performing a song you already know right now."
+description: >
+  Start performing a song you already know right now because {{ player.name }} asked for a song
+  or agreed to hear one. Do not use this to compose a brand-new song or talk about music.
+category: expression
+risk: normal
+group: bard_song
+exclusive: true
+nativeHandler: BardSinging.PlayKnownSong
+defaultPriority: 5
+enabled: true
+
+parameterMapping:
+  - type: dynamic
+    name: title
+    slot: song title
+    kind: choice
+    choicesFrom: get_bard_known_song_choices(npc.UUID)
+    open: true
+    description: "The title of the song to play, or a short description of what was requested."
+```
 
 ---
 
-## 4. Parameter Slot Kinds (`parameterMapping`)
+### A. Identity & Menu Text Fields
 
-Every `- type: dynamic` entry declares `slot` (human-readable slot label) and `kind`:
+> **Note on `{{ ... }}` placeholders:** Several text fields below support **Inja templates** — dynamic `{{ ... }}` placeholders that SkyrimNet fills in with live game values before showing text to the AI, such as `{{ player.name }}` (the player's name) or `{{ decnpc(npc.UUID).name }}` (the speaking NPC's name).
 
-| `kind` | Supported Modifiers | Binding Behavior |
+| Field | Required? | Default | What It Does |
+|---|---|---|---|
+| `version` | Required unless set in `manifest.json` | Manifest value (else `1`) | Set to `2` for Actions v2.0 (`1` keeps legacy behavior). |
+| `kind` | Optional | `"action"` | Leave unset (or `"action"`) for normal actions. Set to `"category"` only when defining a category file (see [Section 4](#4-category-files-kind-category--all-fields)). |
+| `name` | **Required** | — | Unique internal ID of the action (e.g. `GiveItem`). Must match the `.yaml` filename (ignoring uppercase/lowercase). |
+| `label` | **Required** | — | Short **2–4 word lowercase phrase** shown in the NPC's menu and written inside `<game_action>...</game_action>` (e.g. `follow along`, `give gold`, `sing a song`). Two actions may share the same `label` if they are variations of one action — SkyrimNet uses `description` afterward to pick the exact match. |
+| `summary` | **Required** | — | One short sentence (aim for `<= 160` characters; supports `{{ ... }}` placeholders) shown in the menu when the action or its category is expanded ("focused"). |
+| `description` | Recommended | `""` | Detailed instructions (supports `{{ ... }}`) read *after* the NPC speaks to verify the NPC actually did this action right now. Clearly state **when to trigger** and **common false alarms to ignore** (joking, refusing, threatening without attacking, or saying *"give me 20 gold first"*). |
+| `category` | **Required** | — | Which menu group this action appears under. Must be one of the 10 built-in categories (`combat`, `follower`, `movement`, `items`, `economy`, `magic`, `expression`, `relationships`, `intimacy`, `world`) or a custom `categoryId` defined by a `kind: category` file. |
+
+### B. What Runs in the Game (Choose ONE Target)
+
+Every v2 action must specify **either** a **Papyrus Quest Script** (3 fields) **or** a **C++ Native Handler** (`nativeHandler`). Setting both in the same file is an error.
+
+| Field | Required? | What It Does |
 |---|---|---|
-| `actor` | `choicesFrom` (defaults to `get_nearby_actor_choices(npc.UUID)`), `infer`, `optional`, `many`, `dependsOn` | Binds directly to `EntityUUID` (`Actor` / `Actor[]`) with zero name-substring matching; respects stealth hidden-player masking. |
-| `choice` | `choices` (`[{key, display, criterion}]`), `choicesFrom`, `infer`, `open`, `many`, `optional`, `default`, `dependsOn` | Sharded (`80`/shard) closed choice; `open: true` adds `"other (spoken in dialogue)"` and extracts custom text on demand; `many: true` binds `<= 24` items via packed `noul`s (`> 24` items run a `<= 16`-shard shortlist pass first). |
-| `number` | `min`, `max`, `default`, `buckets` (`[{key, min, max, representative, criterion}]`), `optional`, `dependsOn` | Extracts digits and English cardinal words from the exchange + named `buckets` ranges, clamps to `[min, max]`, and falls back once to `ActionExtractor` for arithmetic expressions (*"half of the hundred"*). |
-| `bool` | `default`, `optional`, `dependsOn` | Packed as a binary `noul` question in the same `DecisionRequest` wave. |
-| `text` | `optional`, `default`, `dependsOn` | Delegated in one batched `json_schema` call to `ActionExtractor` once the commitment gate passes. |
+| `questEditorId` | Required for Papyrus actions | The **Editor ID** of the Quest in your `.esp`/`.esl`/`.esm` mod that holds the Papyrus script (e.g. `skynet_MainController`). |
+| `scriptName` | Required for Papyrus actions | The name of the Papyrus script attached to that Quest (e.g. `skynet_Library`). |
+| `executionFunctionName` | Required for Papyrus actions | The name of the function inside that script to run when the action fires (e.g. `StartFollow_Execute`). SkyrimNet automatically reads the compiled `.pex` script to learn each parameter's type (`Actor`, `Form`, `Int`, `Float`, `Bool`, `String`, or arrays like `Form[]`). |
+| `nativeHandler` | Required for C++ native actions | Calls a C++ handler registered inside SkyrimNet (or an SKSE C++ plugin) instead of a Papyrus script — no `.esp` quest or `.pex` script needed. Contains no spaces (built-in examples: `BardSinging.PlayKnownSong`, `BardSinging.ComposeSong`, `BardSinging.StopSong`). Omit `questEditorId`, `scriptName`, and `executionFunctionName` when using `nativeHandler`. Any `eligibilityRules` and `eventString` in the YAML still work normally alongside the C++ handler. |
 
-- **`infer: false` (default) vs `infer: true`:** By default, slots require the target/choice to be stated or clearly implied in dialogue (`"not stated"` refuses cleanly and records a private speaker-only `action_refusal` note so the NPC knows why it did not fire). Set `infer: true` when situational context should pick the best fit even if unspoken (e.g., nearest bed/chair, OStim scene role, relationship resolution tier).
-- **`dependsOn: <upstream param or slot>`:** Runs in a subsequent topological wave with `{{ bound_slots.<name> }}` and `{{ <slot> }}` populated in `ContextEngine` so downstream `choicesFrom` decorators can inspect the upstream pick (e.g., `vendor` → `get_merchant_inventory(vendor)`).
+### C. Safety, Confidence, Focus & Multi-Action Fields
+
+| Field | Required? | Default | What It Does |
+|---|---|---|---|
+| `risk` | Optional | `"normal"` | Controls how cautious SkyrimNet is before firing the action:<br>• **`normal`**: Everyday reversible actions (following, waiting, singing, opening a pack). Uses a `0.60` (60%) confidence check when picking parameters.<br>• **`medium`**: Moderate gameplay changes. Always requires at least `0.60` (60%) confidence that the NPC acted *right now*.<br>• **`high`**: Major or hard-to-undo effects (attacking, giving away gold/items, permanent companion dismissal, marriage/divorce). Requires **`0.70` (70%)** confidence, ignores private `<internal_thought>` text so hidden irritation cannot accidentally start a fight, and only reads spoken number words from the NPC's own line. |
+| `minConfidence` | Optional | Based on `risk` | A number from `0.0` to `1.0` (for example `0.75` or `0.85`). Overrides the default confidence requirement from `risk` when you want a specific action to be stricter or looser. |
+| `focusWhen` | Optional | Off | Expands this action's 1-line `summary` in the NPC's prompt menu when true, so the AI gets extra guidance right when it matters. Accepts **three formats**:<br>1. `true` / `false` (or `always` / `never`)<br>2. A condition string, e.g. `"is_in_combat(npc.UUID)"`<br>3. A list of `eligibilityRules` (same format as [Section 5](#5-eligibility-rules-eligibilityrules--all-fields)) |
+| `group` | Optional | `""` | Shared group name for related actions (e.g. `follower_state` on `AccompanyTarget`, `WaitHere`, and `StopAccompanying`). |
+| `exclusive` | Optional | Unset | `true` or `false`. When `exclusive: true` and `group` is set, at most **one** action from that group can fire on a single turn (preventing contradictions like following and waiting in the same breath). |
+| `useConfirmationWindow` | Optional | `false` | When `true`, Skyrim shows a Yes/No popup box asking the player for permission before the action runs. Clicking *No* cancels silently. |
+
+### D. Availability, Ordering & History Log Fields
+
+| Field | Required? | Default | What It Does |
+|---|---|---|---|
+| `enabled` | Optional | `true` | Whether the action starts enabled. Players can toggle any action on or off in the Dashboard without editing your YAML file. |
+| `defaultPriority` | Optional | `5` | Whole number priority. If many actions are focused at the same time and the menu reaches its `1,500`-token size limit, higher numbers keep their expanded `summary` lines first. |
+| `availableForVirtualNpc` | Optional | `false` | Keep `false` for physical in-world actions. Set `true` only if an off-screen ("virtual") narrator/speaker with no 3D body nearby should be allowed to trigger this action. |
+| `tags` | Optional | `[]` | List of tag names (e.g. `[my_tag]`) checked by C++ plugins that register custom tag checks. Leave omitted or `[]` for normal Papyrus mods. |
+| `eligibilityRules` | Optional | `[]` (always eligible) | Conditions checking game state (factions, combat, distance, globals) to decide whether the NPC can see and use this action right now. See [Section 5](#5-eligibility-rules-eligibilityrules--all-fields). |
+| `parameterMapping` | Optional | `[]` (no parameters) | List of inputs passed to your Papyrus function or `nativeHandler`, in exact top-to-bottom parameter order. See [Section 3](#3-parameters-parametermapping--all-fields). |
+| `eventString` | Optional | `""` | A sentence added to the conversation history log after the action runs (e.g. `"{{ actor.name }} gave {{ amount }} gold to {{ recipient }}."`). Both `{{ paramName }}` and `{{ slot }}` automatically resolve to readable names like `"Lydia"` or `"Iron Sword"` instead of raw IDs. |
+| `isShortLived` | Optional | `false` | Controls how long `eventString` stays in memory:<br>• `false`: Saved as a lasting event that NPCs can remember later.<br>• `true`: A brief scene note (like changing posture or combat style) that fades after a few lines. |
+
+> **Retired v1 fields (`customCategory`, `customParentCategory`):** Actions v1 used empty "folder" YAML files with `customCategory` / `customParentCategory` to build nested menus. Actions v2 replaces these with `category` and per-action `eligibilityRules`. Do not add them to new v2 actions.
 
 ---
 
-## 5. Core Choice & State Decorators
+## 3. Parameters (`parameterMapping`) — All Fields
 
-| Decorator | Signature | Purpose |
+`parameterMapping` is an ordered list (`- ...`). **Order matters:** item 1 goes to the 1st parameter of your Papyrus function, item 2 goes to the 2nd parameter, and so on.
+
+### Parameter `type` Values
+
+Every entry in `parameterMapping` starts with `type`:
+
+| `type` | What Gets Passed to Your Function | Other Fields Used |
 |---|---|---|
-| `get_nearby_actor_choices` | `(actorUUID, [radius])` | Nearby valid actors as `{value: UUID, label, display}`, honoring hidden-player stealth masking. |
-| `get_actor_inventory_choices` | `(actorUUID, [filter])` | Carried items (`weapons`, `armor`, `potions`, `food`, `books`, `keys`, `misc`, or all) as `{value: hexFormID, label, display}`. |
-| `get_worn_equipment_choices` | `(actorUUID)` | Currently equipped gear deduplicated by `FormID`. |
-| `get_actor_spell_choices` | `(actorUUID)` | Castable spells known by the actor. |
-| `get_nearby_furniture_choices` | `(actorUUID, [radius])` | Nearby world furniture references (`value` = world `ObjectReference` `FormID`). |
-| `get_nearby_object_choices` | `(actorUUID, [radius], [filter])` | Nearby interactive world references (`doors`, `containers`, `activators`, etc.). |
-| `get_bard_known_song_choices` | `(actorUUID)` | Playable cached/composed bard songs matching the singer. |
-| `is_effectively_following` | `(actorUUID)` | `true` only when `WaitingForPlayer == 0`, packages are not held, and `FollowPlayer` / `kFollow` actually wins on the actor (avoids false positives from shadowed low-priority package overrides). |
+| `speaker` | Automatically passes the speaking NPC (`Actor`). | None — just write `- type: speaker`. |
+| `static` | Always passes a fixed constant value you choose. | `value:` (number, `true`/`false`, or string, e.g. `value: 10` or `value: "Whiterun"`). *(For `nativeHandler`, also include `name:`.)* |
+| `dynamic` | SkyrimNet picks the value from the conversation after the NPC speaks and converts it to your Papyrus parameter's type (`Actor`, `Form`, `Int`, `Float`, `Bool`, `String`, or typed arrays like `Form[]`). | `name`, `slot`, `kind`, `description`, plus any optional modifiers below. |
+| `dynamic_uuid` | Same as `dynamic` for choosing an actor/entity, except it passes SkyrimNet's internal **UUID** (a unique numeric ID SkyrimNet assigns to every character, including virtual off-screen characters) instead of a Papyrus `Actor` object. Use only when calling a mod function built for SkyrimNet UUIDs. | Same as `dynamic` (`kind: actor`). |
 
 ---
 
-## 6. Dashboard One-Click `"Upgrade to v2"` Workflow
+### Dynamic Parameter `kind` Values
 
-1. Open **Dashboard → Action Library**, select a `version: 1` action, and click **Edit**.
-2. Click **Upgrade to v2** in the header banner:
-   - Splits `CamelCase` / `snake_case` names into a natural `label`,
-   - Extracts a 1-line `summary` from the first sentence of `description`,
-   - Maps legacy `customCategory` onto the 10 standard categories,
-   - Strips Hungarian prefixes (`akTarget` → `target`, `aiGold` → `gold`) and pre-fills `kind: actor | choice | number | bool | text` slots.
-3. Review `risk`, `choicesFrom`, `infer`, and `eventString`, click **Save**, and run `content-validate <plugin-dir>` before publishing.
+Every `type: dynamic` (or `dynamic_uuid`) parameter in `version: 2` **must** set `kind`:
+
+| `kind` | Plain Meaning | Matching Papyrus Types | Required Extra Fields |
+|---|---|---|---|
+| `actor` | A person or creature in the scene. Automatically hides a sneaking player who hasn't been detected. | `Actor`, `Actor[]` *(or `Int`/`String` with `dynamic_uuid`)* | None (`choicesFrom` defaults to `get_nearby_actor_choices(npc.UUID)` automatically, or you can supply your own). |
+| `choice` | One option (or multiple with `many: true`) picked from a list of items, spells, furniture, locations, or modes. | `Form`, `ObjectReference`, `Spell`, `String`, `Int`, or arrays (`Form[]`, `String[]`, etc.) | Must set **either** `choices` (a fixed list in YAML) **or** `choicesFrom` (a live list from a game decorator). |
+| `number` | A whole or decimal number (gold, item count, hours, distance). Understands digits (`50`), English words (`"fifty"`), and named `buckets` ranges. | `Int`, `Float`, `Int[]`, `Float[]` | None (`min`, `max`, and `buckets` are optional). |
+| `bool` *(or `flag`)* | A yes/no (`true` or `false`) switch. | `Bool`, `Bool[]` | None. |
+| `text` | Open free-form text written from what was said (a letter's message, a song topic, a custom reason). | `String`, `String[]` | None. |
 
 ---
 
-## 7. Flagship Pack Authoring Patterns
+### All Dynamic Parameter Modifiers
 
-### A. Gameplay & Follower Packs (`SeverActions` Pattern)
-- **Distinct Follower Verbs (`follower`):** Keep casual accompaniment separate from permanent recruitment/dismissal:
-  - `follow along` (`risk: normal`, gated on `is_effectively_following(currentActor) == false`),
-  - `join as companion` (`risk: high`, permanent follower-framework recruitment),
-  - `wait here` (`risk: normal`, gated on `is_effectively_following(currentActor) == true`, rubric explicitly excluding *"walk ahead and wait for me at the inn"*),
-  - `stop following` (`risk: normal`), and
-  - `dismiss companion` (`risk: high`, permanent dismissal).
-- **Leaf Eligibility Over Container Gates:** Move every condition that used to live on a v1 `SUB_CATEGORY` container (e.g., combat standoff checks on `Surrender`, `Intimidate`, `SpareEnemy`, `Taunt`) directly onto each leaf action's `eligibilityRules`.
-- **Disambiguated Economy & Multi-Wave Slots:** Split `give gold` (gift/payment) from `repay debt` (settling an active balance); wire `BuyItem`'s item slot with `dependsOn: vendor`; use `many: true` on `EquipArmor` so an NPC can don a full outfit in one turn.
+| Field | Applies To | Default | What It Does |
+|---|---|---|---|
+| `name` | All `dynamic` | — | **Required.** Parameter name matching your Papyrus function or `nativeHandler` (e.g. `akRecipient`, `aiGold`, `title`). |
+| `slot` | All `dynamic` | Uses `name` | Plain-English name for what is being picked (e.g. `recipient`, `gold amount`, `song title`). Must be unique inside the action. Can also be used directly in `eventString` (like `{{ recipient }}`). |
+| `description` | All `dynamic` | `""` | Plain-English explanation of what belongs in this parameter (supports `{{ ... }}` placeholders). |
+| `optional` | All `dynamic` | `false` | • **`false`**: If the conversation didn't specify a value (and `infer` is `false`), SkyrimNet **cancels** the action safely and records a private speaker-only note so the NPC knows why it didn't happen (for example, nobody said *how much* gold).<br>• **`true`**: The action still runs and uses `default` when unspoken. |
+| `default` | All `dynamic` | Unset | Fallback value used when `optional: true` and no value was stated in dialogue (e.g. `default: 1` or `default: "polite"`). |
+| `infer` | `actor`, `choice` | `false` | • **`false`** *(default)*: The person or option must be mentioned or clearly implied in the dialogue; otherwise `"not stated"` wins and the action holds off.<br>• **`true`**: Pick the most natural fit from the scene even if nobody named it out loud (great for nearest chair/bed, scene pace, or relationship outcome). |
+| `dependsOn` | All `dynamic` | `""` | Name or `slot` of another parameter in the same action that must be picked **first** (cannot form a loop). Once that first parameter is chosen, its bound value is available inside this parameter's `choicesFrom` and `description` as `{{ bound_slots.<paramName> }}` and `{{ <slot> }}` (for example, pick `vendor` first, then load `get_merchant_items(vendor)`). |
+| `choices` | `choice` | `[]` | Fixed list of allowed options written directly in YAML. Supports 3 formats (shown below). |
+| `choicesFrom` | `actor`, `choice` | `""` *(or nearby actors for `actor`)* | A decorator function call that returns live options from the game, e.g. `get_actor_inventory_choices(npc.UUID)` (you can write it with or without `{{ ... }}`). Custom mod decorators simply return an array of `{value, label, display}` objects: `value` is sent to Papyrus, `label` is shown to the AI picker, and `display` (optional) is used in `eventString`. |
+| `open` | `choice` | `false` | When `true`, adds an `"other (spoken in dialogue)"` option to the list. If the player/NPC names something not in `choices` / `choicesFrom` (such as requesting a song title not in the cache), SkyrimNet extracts the spoken phrase instead of failing. |
+| `many` | `actor`, `choice` | `false` | When `true`, lets SkyrimNet pick **multiple** options at once (for example, equipping a full set of armor pieces or selecting two scene partners) and passes them as a typed Papyrus array (`Actor[]`, `Form[]`, `String[]`, etc.). |
+| `min` / `max` | `number` | Unbounded | Lowest and highest allowed number (`min` must be `<= max`). Any chosen number outside this range is clamped into `[min, max]`. |
+| `buckets` | `number` | `[]` | Named ranges for approximate amounts when no exact number was spoken (for example *"a small tip"* vs *"a generous reward"*). Format shown below. |
+| `useNearbyActors` | Legacy v1 | `true` | Old v1 flag; not needed in v2 because `kind: actor` automatically lists nearby actors. |
 
-### B. Relationship & Consequence Packs (`M.A.R.A.S` Pattern)
-- **Dynamic Consequence Summaries:** Set `focusWhen: true` on high-salience relationship milestones and surface side-effects in `summary` via Inja (e.g., `"Accept marriage—will break existing romance with {{ loversBecomingEx }}."`).
-- **Role-Distinct Labels & Graduated Confidence:** Separate initiator vs. responder labels (`propose dating` vs. `consider dating proposal`; `confess affair` vs. `expose affair` vs. `resolve affair`), include off-screen partners via mod `choicesFrom` (`{{ ttm_get_partners(npc.UUID) }}` plus `"both"`/`"all"` sentinels), mark situational slots `infer: true` (`decision`, `resolution`), keep free-form `reasoning` as `kind: text`, and graduate `minConfidence` (`0.60` dating, `0.70`–`0.85` marriage, divorce, or affair exposure).
+---
 
-### C. Scene & Intimacy Packs (`OStimNet` Pattern)
-- **Unified `intimacy` Category with Leaf State Swap:** Place both scene-start and active-scene management actions in `category: intimacy`. Leaf `eligibilityRules` (`is_in_ostim_scene(currentActor) == false` vs. `true`) automatically swap the menu from start labels (`start intimate scene`, `start affectionate scene`) to active-scene controls (`change scene activity`, `adjust pace`, `end scene`) without nested subcategories.
-- **Situational Inference:** Set `focusWhen: true` on active-scene actions with current/next phase summaries, wire `ostimnet_available_*` and `get_nearby_actors_not_in_ostim(npc.UUID)` into `choicesFrom`, and set `infer: true` on `furniture`, `intent`, `activity`, and `initiator` so natural spoken dialogue never stalls on unspoken stage directions.
+### Three Ways to Write `choices` (`kind: choice`)
+
+Pick whichever style fits how much explanation the AI needs:
+
+**1. Simple list** (when the option names speak for themselves):
+```yaml
+choices:
+  - aggressive
+  - defensive
+  - ranged
+```
+
+**2. Key + explanation map** (when each option needs a short rule):
+```yaml
+choices:
+  aggressive: Rush into close combat and press the attack.
+  defensive: Hold position, block, and protect nearby allies.
+  ranged: Stay back and fight with bows or spells.
+```
+
+**3. Detailed list** (when you also want a cleaner `display` name for `eventString` or a custom `minConfidence` on one risky option):
+```yaml
+choices:
+  - key: forgive_debt
+    display: "forgiven debt"
+    criterion: "Wipe the entire balance clean with no payment required."
+    minConfidence: 0.75
+  - key: extend_deadline
+    display: "extended deadline"
+    criterion: "Give the debtor more time to pay later."
+```
+*(Note: `description` is also accepted as a synonym for `criterion`.)*
+
+---
+
+### How to Write `buckets` (`kind: number`)
+
+Use `buckets` when players or NPCs might say words like *"a few coins"* or *"a hefty bribe"* instead of an exact number. If an exact number *is* spoken (like *"35 gold"*), SkyrimNet uses `35`; if only a vague phrase is spoken, SkyrimNet picks the matching bucket and sends its `representative` number:
+
+```yaml
+- type: dynamic
+  name: aiGold
+  slot: gold amount
+  kind: number
+  min: 1
+  max: 1000
+  buckets:
+    - key: small_tip
+      min: 1
+      max: 15
+      representative: 10
+      criterion: "A couple of coins, a small tip, or spare change."
+    - key: modest_sum
+      min: 16
+      max: 75
+      representative: 40
+      criterion: "A fair wage, modest payment, or decent pouch of coin."
+    - key: large_sum
+      min: 76
+      max: 500
+      representative: 150
+      criterion: "A hefty bribe, generous reward, or heavy purse of gold."
+```
+*(Note: `value` is accepted as a synonym for `representative`, and `description` or `label` as a synonym for `criterion`.)*
+
+---
+
+## 4. Category Files (`kind: category`) — All Fields
+
+SkyrimNet ships **10 standard categories** in `skyrimnet.base/actions/cat_*.yaml`. Almost every mod action should simply set `category:` to one of these 10 IDs so the NPC's prompt stays compact and organized:
+
+| `category` ID | Menu Heading | Typical Actions & Built-In Auto-Focus (`focusWhen`) |
+|---|---|---|
+| `combat` | Combat & Standoff | Attack, ceasefire, yield, arrest, intimidate, spare *(auto-focuses in combat, with drawn weapons, or talking to guards)* |
+| `follower` | Follower & Companion | Follow along, join as companion, wait here, stop following, dismiss *(auto-focuses when already following)* |
+| `movement` | Movement & Posture | Walk to, sit, lie down, stand up, carriage travel *(auto-focuses for carriage drivers)* |
+| `items` | Items & Gear | Give item, take item, let inspect pack, equip, unequip, drink/eat |
+| `economy` | Trade & Coin | Trade/barter, buy, sell, give gold, repay debt, rent room, train *(auto-focuses for merchants, innkeepers, and trainers)* |
+| `magic` | Magic & Spells | Heal, buff, ward, summon, cast spell |
+| `expression` | Expression & Music | Sing known song, compose song, stop singing, dance, gesture *(auto-focuses for bards)* |
+| `relationships` | Relationships & Commitments | Propose dating/marriage, accept/refuse, breakup, divorce *(auto-focuses for spouses and lovers)* |
+| `intimacy` | Intimacy & Affection | Start, guide, change pace/position, or end affectionate/intimate scenes |
+| `world` | World & Quests | Quest dialogue beats, unlock/lock doors, campfires, world objects |
+
+> **Automatic 2-Turn Focus Memory:** Whenever an action in any category runs, SkyrimNet automatically keeps that category focused for the next **2 turns** of conversation so follow-up actions in the same category show their `summary` lines.
+
+### Defining a Custom Category File (Rare / Optional)
+
+If your mod genuinely needs a brand-new category heading, add a `actions/cat_<id>.yaml` file with `kind: category`:
+
+```yaml
+version: 2
+kind: category
+name: cat_alchemy
+categoryId: alchemy          # Also accepts `id:` — actions reference this in `category: alchemy`
+displayName: "Alchemy & Brewing"
+summary: "Brew potions, distil poisons, or test ingredients at an alchemy lab."
+focusWhen: "has_nearby_alchemy_lab(npc.UUID)"
+```
+
+| Field | Required? | What It Does |
+|---|---|---|
+| `version` | Optional if in `manifest.json` | Set to `2`. |
+| `kind` | **Required** | Must be `"category"`. |
+| `name` | **Required** | Must match the filename before `.yaml` (e.g. `cat_alchemy` in `actions/cat_alchemy.yaml`). |
+| `categoryId` *(or `id`)* | **Required** | Short lowercase ID that actions put in their `category:` field. |
+| `displayName` | **Required** | Heading printed in the NPC's action menu. |
+| `summary` | Optional | 1-sentence description (supports `{{ ... }}`). |
+| `focusWhen` | Optional | `true`/`false`, condition string, or `eligibilityRules` list — when true, expands the `summary` of every eligible action in this category. |
+
+---
+
+## 5. Eligibility Rules (`eligibilityRules`) — All Fields
+
+`eligibilityRules` check live game state **before** the prompt is built. If an action's rules fail, the action is completely hidden from the NPC on that turn.
+
+- **Multiple rule blocks combine with `AND`:** Every rule block with `required: true` must pass.
+- **Conditions inside one rule block combine with `logicalOperator`:** `"AND"` (default — every condition must pass) or `"OR"` (at least one condition in that block must pass).
+
+```yaml
+eligibilityRules:
+  - logicalOperator: AND
+    required: true
+    conditions:
+      - decoratorName: is_effectively_following
+        arguments: [currentActor]
+        comparisonOperator: "=="
+        expectedValue: true
+      - decoratorName: get_actor_info
+        arguments: [currentActor]
+        resultPath: "stats.health"
+        comparisonOperator: ">"
+        expectedValue: 25
+```
+
+| Field | Required? | What It Does |
+|---|---|---|
+| `logicalOperator` | Optional (`"AND"`) | `"AND"` or `"OR"` — how conditions inside this rule block combine. |
+| `required` | Optional (`true`) | Keep `true` (`required: false` rules are ignored). |
+| `decoratorName` | **Required** | Exact name of a SkyrimNet decorator function (use Dashboard / MCP `get_decorators` to browse all available decorators). |
+| `arguments` | Optional (`[]`) | List of inputs passed to the decorator. Use the special word **`currentActor`** for the speaking NPC and **`player`** for the player character (do *not* write `npc.UUID` inside `arguments`). |
+| `resultPath` | Optional (`""`) | Dot-separated path (like `"stats.level"` or `"items.0.name"`) when a decorator returns a nested object or list and you want to check one field inside it. |
+| `comparisonOperator` | **Required** | How to compare the decorator's result against `expectedValue` (never leave blank!):<br>• `"=="`, `"!="` (equals / does not equal)<br>• `">"`, `"<"`, `">="`, `"<="` (number comparisons)<br>• `"contains"`, `"not_contains"` (substring in text, or item inside a list)<br>• `"is_null"`, `"is_not_null"`, `"is_empty"`, `"is_not_empty"` |
+| `expectedValue` | Required *(except null/empty checks)* | Value to compare against (`true`, `false`, `50`, `"JobMerchantFaction"`, etc.). |
+
+---
+
+## 6. Built-In Choice & Helper Decorators
+
+Use these ready-made decorators in `choicesFrom` and `eligibilityRules`:
+
+| Decorator | How to Call It | What It Returns |
+|---|---|---|
+| `get_nearby_actor_choices` | `get_nearby_actor_choices(npc.UUID)` *(or `(npc.UUID, radius)`)* | Nearby valid characters (automatically excluding an undetected sneaking player), ready for `kind: actor`. |
+| `get_actor_inventory_choices` | `get_actor_inventory_choices(npc.UUID)` *(or `(npc.UUID, "weapons")`)* | Items carried by that character. Optional filter: `"weapons"`, `"armor"`, `"potions"`, `"food"`, `"books"`, `"keys"`, `"misc"`. Passes the item's `FormID` directly to `Form` parameters. |
+| `get_worn_equipment_choices` | `get_worn_equipment_choices(npc.UUID)` | Gear currently worn/equipped by that character. |
+| `get_actor_spell_choices` | `get_actor_spell_choices(npc.UUID)` | Spells known and castable by that character (`Spell` parameter). |
+| `get_nearby_furniture_choices` | `get_nearby_furniture_choices(npc.UUID)` *(or `(npc.UUID, radius)`)* | Nearby chairs, benches, beds, crafting stations (`ObjectReference` parameter). |
+| `get_nearby_object_choices` | `get_nearby_object_choices(npc.UUID)` *(or `(npc.UUID, radius, "doors")`)* | Nearby interactive world objects (`"doors"`, `"containers"`, `"activators"`, etc.). |
+| `get_bard_known_song_choices` | `get_bard_known_song_choices(npc.UUID)` | Cached or player-composed songs playable by this bard. |
+| `is_effectively_following` | `[currentActor]` in `eligibilityRules`, or `is_effectively_following(npc.UUID)` in templates | `true` only when the NPC is genuinely following the player right now (not waiting in place, and not overridden by another scene/package). Much more reliable than `is_follower` for `follow along` vs `wait here` checks. |
