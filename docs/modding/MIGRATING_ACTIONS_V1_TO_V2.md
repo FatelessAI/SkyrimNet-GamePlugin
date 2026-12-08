@@ -33,7 +33,7 @@ For mod authors updating existing SkyrimNet `actions/*.yaml` files to Actions v2
 **Why upgrade to v2 anyway?**
 - **No more broken item/spell lookups:** Instead of hoping the AI types an exact item name or hex ID, `choicesFrom: get_actor_inventory_choices(npc.UUID)` shows real carried items and hands the exact `Form` directly to Papyrus.
 - **Much cleaner dialogue prompts:** Your actions fit neatly into the 10 standard categories and expand their 1-line `summary` only when relevant (`focusWhen`), leaving more room and attention for roleplay.
-- **Fewer false triggers:** Writing a focused `label` + `description` + `risk` prevents NPCs from firing actions when joking, threatening (*"Touch that again and I'll gut you!"*), or setting a price first (*"Twenty septims first, then I'll unlock it"*).
+- **Fewer false triggers:** Setting `risk: medium` / `risk: high` (or an explicit `minConfidence`) alongside a clear `description` runs the post-reply commitment check so NPCs don't fire actions when joking, threatening (*"Touch that again and I'll gut you!"*), or setting a price first (*"Twenty septims first, then I'll unlock it"*).
 
 ---
 
@@ -229,7 +229,7 @@ Keep your `parameterMapping` entries in the **exact same order** as your Papyrus
 ### Step 5: Pick `risk`, `infer`, and Conflict `group`s
 
 1. **Set `risk`:**
-   - `risk: normal` *(default)* for harmless or easily undone actions (`follow along`, `wait here`, `sit`, `sing a song`).
+   - `risk: normal` *(default)* for harmless or easily undone actions (`follow along`, `wait here`, `sit`, `sing a song`). Runs no commitment check; with no dynamic parameters and a unique `label`, it fires directly on the `<game_action>` tag without reading `description` (set `minConfidence` or `risk: medium` if `description` must be checked).
    - `risk: medium` for noticeable state changes (`rent room`, `equip gear`, `change patrol`).
    - `risk: high` for fights, handing over gold/items, permanent companion recruitment/dismissal, or relationship commitments (`attack`, `give gold`, `propose marriage`, `divorce`).
 2. **Decide whether silent context should fill in unspoken slots (`infer`):**
