@@ -38,6 +38,7 @@ Rules:
 - For numeric parameters, extract the concrete number meant in the exchange (resolving spoken words or simple expressions like "fifty" -> 50).
 - For text parameters, extract a concise, plain-text string matching the parameter's instructions without surrounding quotes or meta-commentary; if a required text parameter was never settled in the exchange, output `""`.
 {% if _inc_commit %}- Set `"committed"` to `true` ONLY if {{ _spk_name }} is executing this action RIGHT NOW on this turn (including brief spoken compliance or stating a duration/safety warning for an immediate action). Set `"committed"` to `false` for unmet prerequisites ("pay me first"), threats/ultimatums ("step closer and I'll strike"), permission-only facts, hypotheticals, deferred future plans, or refusals.
+- Set `"commit_confidence"` to a calibrated probability between `0.0` and `1.0` for how certain it is that {{ _spk_name }} is executing this action right now (`0.0`–`0.3` for refusal, hypothetical, unmet prerequisite, or deferred future plan; `0.4`–`0.65` for ambiguous or weak implied compliance; `0.7`–`0.85` for clear immediate execution; `0.85`–`1.0` for explicit unambiguous immediate execution). Do not output `1.0` when there is any doubt.
 {% endif %}- Respond ONLY with a single valid JSON object matching the requested schema. No prose or reasoning outside the JSON object.
 {% endif %}
 [ end system ]
@@ -90,6 +91,7 @@ Return JSON: `{"action": "<key or none>"}`
 {% endfor %}
 {% endif %}
 {% if _inc_commit %}- `committed` (boolean): `true` iff {{ _spk_name }} is executing this action right now on this turn; `false` otherwise.
+- `commit_confidence` (number, 0.0 to 1.0): calibrated probability that {{ _spk_name }} is executing this action right now on this turn.
 {% endif %}
 Return ONLY the JSON object.
 {% endif %}
