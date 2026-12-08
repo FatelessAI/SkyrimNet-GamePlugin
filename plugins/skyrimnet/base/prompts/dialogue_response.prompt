@@ -88,7 +88,7 @@ You are in combat. Keep it urgent and brief, and about the fight; arguments can 
 {% if default(actions_v2_enabled, false) %}
 {% if exists("action_menu") and default(action_menu.has_actions, false) %}
 {{ render_template("components\\action_menu") }}
-End your reply with `<game_action>label</game_action>` (or `<game_action>label | brief specifics</game_action>`) if what you say does or agrees to an action above right now, or `<game_action>none</game_action>` otherwise.
+End your reply with `<game_action>label</game_action>` (or `<game_action>label | brief specifics</game_action>`) if this reply performs, agrees to, or reciprocates an action above right now, or `<game_action>none</game_action>` otherwise.
 {% else %}
 Respond in character now, and end your reply with `<game_action>none</game_action>`.
 {% endif %}

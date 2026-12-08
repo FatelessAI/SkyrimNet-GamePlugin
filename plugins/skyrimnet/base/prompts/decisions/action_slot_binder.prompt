@@ -134,7 +134,7 @@ Distinguish immediate execution from prerequisites, threats, hypotheticals, and 
 [ end state ]
 
 [ state _meta_commit_now ]
-Immediate execution now: {{ _spk_name }} is performing or initiating `{ACTION}` on this exact turn (including brief spoken compliance like "Right behind you", "Here, take it", or stating how long/carefully they are doing it right now).
+Immediate execution now: {{ _spk_name }} is performing, initiating, or reciprocating `{ACTION}` on this exact turn (including brief spoken compliance like "Right behind you", "Here, take it", physically accepting or returning a gesture the partner just narrated, or stating how long/carefully they are doing it right now).
 [ end state ]
 
 [ state _meta_commit_prereq ]
