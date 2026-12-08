@@ -91,10 +91,10 @@ For Papyrus actions, keep `- type: speaker` and `- type: static` (`value: ...`) 
 - **`optional` & `default`:** Set `optional: true` + `default: <val>` only when the action should still execute if the slot was omitted.
 
 ### 5. Set `risk`, `minConfidence`, `focusWhen`, `group` & `eventString`
-- **`risk`:** Valid values are **`normal`** (default), **`medium`**, or **`high`** (attacking, handing over gold/items, permanent companion recruitment/dismissal, marriage/divorce/breakup).
+- **`risk`:** Valid values are **`normal`** (default), **`medium`**, or **`high`** (attacking, handing over gold/items, permanent companion recruitment/dismissal, marriage/divorce/breakup). **`normal` runs no commitment check by default** — with no dynamic parameters and a unique `label`, it fires directly on the `<game_action>` tag without reading `description`. Set `minConfidence` or `risk: medium`/`high` whenever `description` must be checked against jokes, threats, or unmet conditions.
 - **`minConfidence`:** Optional `[0.0, 1.0]` override (e.g. `0.75`–`0.85` on irreversible relationship or crime actions).
 - **`focusWhen`:** Optional boolean (`true`/`false`), condition string (`"is_in_combat(npc.UUID)"`), or `eligibilityRules` array to expand `summary` in situational moments.
-- **`group` + `exclusive: true`:** Add on mutually exclusive sibling actions (e.g. `group: follower_state` across `follow along`, `wait here`, `stop following`).
+- **`group` + `exclusive: true`:** Add on mutually exclusive sibling actions (e.g. `group: follower_state` across `follow along`, `wait here`, `stop following`). **Follower hand-over contract:** placing a pack's follow/wait/stop actions in `category: follower` with `group: follower_state` is the authoritative v2 signal that tells core's `AccompanyTarget` (`follow along`) and overlapping vanilla/DLC follower dialogue beats to step aside whenever those actions are eligible (unrelated `category: follower` actions that omit `group: follower_state` will not suppress core).
 - **`eventString` & `confirmationText`:** Reference `{{ actor.name }}`, `{{ player.name }}`, and `{{ <slot> }}` or `{{ <paramName> }}` (both automatically render human-readable display labels instead of raw UUIDs or hex FormIDs).
 
 ---
