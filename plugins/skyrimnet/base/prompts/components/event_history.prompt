@@ -52,7 +52,7 @@
 {% set _openLine = -1 %}{% set _pendingFirst = -1 %}{% set _pendingTime = 0 %}
 {% for event in events %}{% if default(event.id, 0) >= _anchorId and event.type != "spell" and event.type != "hit" and event.type != "combat" %}
 {% set _isGM = event.type == "gamemaster_dialogue" %}
-{% set _isOwn = not _isGM and event.originatingActor == npc.UUID and event.type != "player_thoughts" and event.type != "direct_narration" and event.type != "pickpocket" %}
+{% set _isOwn = not _isGM and event.originatingActor == npc.UUID and event.type != "player_thoughts" and event.type != "direct_narration" and event.type != "pickpocket" and event.type != "action_refusal" %}
 {% set _isThought = _isOwn and event.type == "npc_thoughts" %}{% set _lineOf = 0 %}{% set _waits = false %}{% if _isThought %}{% set _lineOf = default(event.data.line_event, 0) %}{% set _waits = not existsIn(event.data, "line_event") and default(event.data.trigger_context, "") == "inline-during-dialogue" %}{% endif %}
 {% if not (_lineOf > 0 and _lineOf == _openLine) %}
 {% set _absorbs = _isOwn and not _isThought and _pendingFirst >= 0 and event.gameTime - _pendingTime <= _pairWindow %}
@@ -72,7 +72,7 @@
 {% for event in events %}
     {% if default(event.id, 0) >= _anchorId and event.type != "spell" and event.type != "hit" and event.type != "combat" %}
         {% set _isGM = event.type == "gamemaster_dialogue" %}
-        {% set _isOwn = not _isGM and event.originatingActor == npc.UUID and event.type != "player_thoughts" and event.type != "direct_narration" and event.type != "pickpocket" %}
+        {% set _isOwn = not _isGM and event.originatingActor == npc.UUID and event.type != "player_thoughts" and event.type != "direct_narration" and event.type != "pickpocket" and event.type != "action_refusal" %}
         {% set _isThought = _isOwn and event.type == "npc_thoughts" %}{% set _lineOf = 0 %}{% set _waits = false %}{% if _isThought %}{% set _lineOf = default(event.data.line_event, 0) %}{% set _waits = not existsIn(event.data, "line_event") and default(event.data.trigger_context, "") == "inline-during-dialogue" %}{% endif %}
         {% set _joins = _lineOf > 0 and _lineOf == _openLine %}
         {# A move is a line from another building than the line before (location_building, the first part;
@@ -164,7 +164,7 @@
         {% else %}
 [ user ]
 {% if _cacheHere %}[ cache ]{% endif %}
-            {% if locationChanged %}[Location changed to {{ event.location }}] {% endif %}{% if event.type == "direct_narration" or event.type == "pickpocket" %}{% if not default(cache_history, false) %}{{ timeIndicator }}{% endif %}*{{ format_event(event, "verbose") }}*
+            {% if locationChanged %}[Location changed to {{ event.location }}] {% endif %}{% if event.type == "direct_narration" or event.type == "pickpocket" or event.type == "action_refusal" %}{% if not default(cache_history, false) %}{{ timeIndicator }}{% endif %}*{{ format_event(event, "verbose") }}*
             {% else %}
             {% if event.type == "player_thoughts" %}{{ format_event(event, "verbose") }}
             {% else if event.type == "npc_thoughts" %}{# Telepathy: an NPC's private thought rendered into a different actor's prompt context (canonical-telepath audience expansion). Mark it as telepathically observed so the LLM doesn't mistake it for spoken dialogue. Use "compact" (renders {{ thoughts }} via the schema), not "raw" — "raw" dumps the JSON data object. #}{{ get_name(event.originatingActor) }} *(thought, telepathically observed)*: {{ format_event(event, "compact") }}

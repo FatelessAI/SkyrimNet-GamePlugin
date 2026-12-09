@@ -1,0 +1,7 @@
+kind: category
+version: 2
+name: cat_expression
+categoryId: expression
+displayName: Expression & Music
+summary: Sing or compose bard songs, toast, dance, or perform expressive gestures.
+focusWhen: is_in_faction(npc.UUID, "JobBardFaction")

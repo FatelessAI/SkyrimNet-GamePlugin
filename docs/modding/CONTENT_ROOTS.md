@@ -12,7 +12,7 @@ pre-Beta 25 folders is in `MIGRATING_TO_BETA25.md`.
 |---|---|---|---|---|
 | `prompts/` | `.prompt` template | the path is the identity | Beta 25 (0.25.0) | no |
 | `triggers/` | `.yaml` trigger | `name` | Beta 25 (0.25.0) | no |
-| `actions/` | `.yaml` action | `name` | Beta 25 (0.25.0) | no |
+| `actions/` | `.yaml` action (`kind: action`, default; `version: 2` schema in `ACTIONS_V2_REFERENCE.md`) or category descriptor (`kind: category`) | `name` | Beta 25 (0.25.0); `"action_contract_version": 2` in 0.30.0 | no |
 | `knowledge/` | `.sknpack` knowledge pack | the path (entries by `key`) | Beta 25 (0.25.0) | no |
 | `entities/` | `.entity.yaml` virtual entity | the path (records by `entityName`) | Beta 25 (0.25.0) | no |
 | `voice_effects/` | `.yaml` voice effect recipe | `id` | Beta 25 (0.25.0) | yes |

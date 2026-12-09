@@ -1,0 +1,7 @@
+kind: category
+version: 2
+name: cat_economy
+categoryId: economy
+displayName: Trade & Coin
+summary: Buy, sell, barter, pay coin, or settle debts and services.
+focusWhen: is_in_faction(npc.UUID, "JobMerchantFaction") or is_in_faction(npc.UUID, "JobInnkeeperFaction") or is_in_faction(npc.UUID, "JobTrainerFaction") or is_in_faction(npc.UUID, "JobApothecaryFaction") or is_in_faction(npc.UUID, "JobBlacksmithFaction") or is_in_faction(npc.UUID, "JobFletcherFaction") or is_in_faction(npc.UUID, "JobMiscFaction") or is_in_faction(npc.UUID, "JobSpellFaction")

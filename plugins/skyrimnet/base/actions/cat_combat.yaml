@@ -1,0 +1,7 @@
+kind: category
+version: 2
+name: cat_combat
+categoryId: combat
+displayName: Combat & Standoff
+summary: Draw or sheathe weapons, fight, yield, arrest, intimidate, or spare an opponent.
+focusWhen: is_in_combat(npc.UUID) or is_in_combat(player.UUID) or has_weapon_drawn(npc.UUID) or has_weapon_drawn(player.UUID) or is_in_faction(npc.UUID, "GuardDialogueFaction")
