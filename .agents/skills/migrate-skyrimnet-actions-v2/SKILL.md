@@ -56,12 +56,12 @@ Add `"action_contract_version": 2` to `manifest.json` once all `actions/*.yaml` 
   - `relationships` (propose dating/marriage, accept/refuse, breakup, divorce, affair milestones)
   - `intimacy` (start, guide, change pace/position, or end affectionate/intimate scenes)
   - `world` (doors, locks, campfires, quest/world interactions)
-- Only create a custom `kind: category` file (`version: 2`, `kind: category`, `name`, `categoryId`, `displayName`, `summary`, optional `focusWhen`) if none of the 10 standard categories fit.
+- Only create a custom `kind: category` file (`version: 2`, `kind: category`, `name`, `categoryId`, `displayName`, `summary`) if none of the 10 standard categories fit.
 
 ### 2. Author `label`, `summary`, and `description`
 - **`name`:** Keep matching the `.yaml` filename stem case-insensitively (`actions/givegold.yaml` ↔ `name: GiveGold`). Preserve existing `name` when possible so user cooldown/enable overrides keep working.
 - **`label` (required):** 2–4 lowercase natural words (`follow along`, `give gold`, `rent a room`, `change scene pace`). Strip mod prefixes (`TTM_`, `TTON_`, `Sever_`, `SA_`) and underscores. Multiple variant actions may share a `label` when their `description`s clearly distinguish them.
-- **`summary` (required):** Single sentence (`<= 160` chars; Inja `{{ ... }}` allowed) stating what happens right now when focused in the menu. If the action has major side effects, surface them dynamically (e.g. `"Accept marriage—will end your romance with {{ otherPartner }}."`).
+- **`summary` (required):** Single sentence (`<= 160` chars; Inja `{{ ... }}` allowed) stating what happens right now (used for semantic indexing and resolver disambiguation). If the action has major side effects, surface them dynamically (e.g. `"Accept marriage—will end your romance with {{ otherPartner }}."`).
 - **`description` (required in practice):** Multi-sentence rubric read post-reply to verify immediate present-turn commitment and bind slots:
   - State what committing **right now** in this beat looks like.
   - Explicitly exclude common false-fire traps: threats/ultimatums (*"leave or I gut you"*), unmet prerequisites (*"pay me 20 gold first, then I'll do it"*), hypotheticals, quotes, or future plans (*"we can leave at dawn"*).
@@ -90,10 +90,9 @@ For Papyrus actions, keep `- type: speaker` and `- type: static` (`value: ...`) 
 - **`dependsOn: <other param name or slot>`:** Use when a slot's `choicesFrom` depends on an earlier slot's bound value (available as `{{ bound_slots.<paramName> }}` and `{{ <slot> }}` when `<slot>` is a valid identifier without spaces). Must be acyclic.
 - **`optional` & `default`:** Set `optional: true` + `default: <val>` only when the action should still execute if the slot was omitted.
 
-### 5. Set `risk`, `minConfidence`, `focusWhen`, `group` & `eventString`
-- **`risk`:** Valid values are **`normal`** (default), **`medium`**, or **`high`** (attacking, handing over gold/items, permanent companion recruitment/dismissal, marriage/divorce/breakup). **`normal` runs no commitment check by default** — with no dynamic parameters and a unique `label`, it fires directly on the `<game_action>` tag without reading `description`. Set `minConfidence` or `risk: medium`/`high` whenever `description` must be checked against jokes, threats, or unmet conditions.
+### 5. Set `risk`, `minConfidence`, `group` & `eventString`
+- **`risk`:** Valid values are **`normal`** (default `0.50` gate), **`medium`** (`0.60`), or **`high`** (`0.70`, for attacking, handing over gold/items, permanent companion recruitment/dismissal, marriage/divorce/breakup).
 - **`minConfidence`:** Optional `[0.0, 1.0]` override (e.g. `0.75`–`0.85` on irreversible relationship or crime actions).
-- **`focusWhen`:** Optional boolean (`true`/`false`), condition string (`"is_in_combat(npc.UUID)"`), or `eligibilityRules` array to expand `summary` in situational moments.
 - **`group` + `exclusive: true`:** Add on mutually exclusive sibling actions (e.g. `group: follower_state` across `follow along`, `wait here`, `stop following`). **Follower hand-over contract:** placing a pack's follow/wait/stop actions in `category: follower` with `group: follower_state` is the authoritative v2 signal that tells core's `AccompanyTarget` (`follow along`) and overlapping vanilla/DLC follower dialogue beats to step aside whenever those actions are eligible (unrelated `category: follower` actions that omit `group: follower_state` will not suppress core).
 - **`eventString` & `confirmationText`:** Reference `{{ actor.name }}`, `{{ player.name }}`, and `{{ <slot> }}` or `{{ <paramName> }}` (both automatically render human-readable display labels instead of raw UUIDs or hex FormIDs).
 
@@ -104,7 +103,7 @@ For Papyrus actions, keep `- type: speaker` and `- type: static` (`value: ...`) 
 1. **Never write `papyrusType:` in YAML:** SkyrimNet reflects Papyrus parameter types automatically from the compiled `.pex` script (or `NativeActionRegistry`).
 2. **Never put spaces inside `{{ <slot> }}` Inja expressions:** Prefer single-word or `snake_case` `slot` names (`gold_amount`, `song_title`, `recipient`). If a `slot` name contains spaces, reference `{{ <paramName> }}` (or `bound_slots.<paramName>`) in `eventString`, `confirmationText`, and `choicesFrom`—writing `{{ gold amount }}` fails Inja parsing (`ACTION_V2_TEMPLATE`).
 3. **Never write `risk: low`:** Only `normal`, `medium`, and `high` are valid (`ACTION_V2_RISK`).
-4. **Never leave `comparisonOperator` blank** in `eligibilityRules` or rule-based `focusWhen` (`==`, `!=`, `>`, `<`, `>=`, `<=`, `contains`, `not_contains`, `is_null`, `is_not_null`, `is_empty`, `is_not_empty`).
+4. **Never leave `comparisonOperator` blank** in `eligibilityRules` (`==`, `!=`, `>`, `<`, `>=`, `<=`, `contains`, `not_contains`, `is_null`, `is_not_null`, `is_empty`, `is_not_empty`).
 5. **Use `currentActor` and `player` in `eligibilityRules` `arguments`:** Never write `npc.UUID` or `actor.UUID` inside `eligibilityRules` `arguments` (`npc.UUID` is for Inja expressions like `choicesFrom: get_nearby_actor_choices(npc.UUID)`).
 6. **Prefer `is_effectively_following` over `is_follower`** when gating temporary `follow along` vs `wait here` actions so waiting followers can be asked to follow again.
 7. **Never change `parameterMapping` order on Papyrus actions** unless the underlying `.psc` + compiled `.pex` function signature was intentionally changed to match.

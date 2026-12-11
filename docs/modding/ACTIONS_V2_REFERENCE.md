@@ -58,7 +58,6 @@ description: >
 category: items
 risk: normal
 minConfidence: 0.60
-focusWhen: false
 group: item_transfer
 exclusive: true
 
@@ -169,7 +168,6 @@ Every v2 action must specify **either** a **Papyrus Quest Script** (3 fields) **
 |---|---|---|---|
 | `risk` | Optional | `"normal"` | Controls how cautious SkyrimNet is before firing the action:<br>• **`normal`**: Everyday reversible actions (following, waiting, singing, opening a pack). Runs **no commitment check** by default; with no dynamic parameters and a unique `label`, it fires directly on the `<game_action>` tag without reading `description`. Set `minConfidence` or `risk: medium` if `description` must be checked.<br>• **`medium`**: Moderate gameplay changes. Always runs the commitment check and requires at least `0.60` (60%) confidence that the NPC acted *right now*.<br>• **`high`**: Major or hard-to-undo effects (attacking, giving away gold/items, permanent companion dismissal, marriage/divorce). Requires **`0.70` (70%)** confidence, ignores private `<internal_thought>` text so hidden irritation cannot accidentally start a fight, and only reads spoken number words from the NPC's own line. |
 | `minConfidence` | Optional | Based on `risk` | A number from `0.0` to `1.0` (for example `0.75` or `0.85`). Overrides the default confidence requirement from `risk` when you want a specific action to be stricter or looser. |
-| `focusWhen` | Optional | Off | Expands this action's 1-line `summary` in the NPC's prompt menu when true, so the AI gets extra guidance right when it matters. Accepts **three formats**:<br>1. `true` / `false` (or `always` / `never`)<br>2. A condition string, e.g. `"is_in_combat(npc.UUID)"`<br>3. A list of `eligibilityRules` (same format as [Section 5](#5-eligibility-rules-eligibilityrules--all-fields)) |
 | `group` | Optional | `""` | Shared group name for related actions (e.g. `follower_state` on `AccompanyTarget`, `WaitHere`, and `StopAccompanying`). **Hand-over contract:** setting `group: follower_state` on a `category: follower` action also tells SkyrimNet's core `AccompanyTarget` (`follow along`) and vanilla/DLC follower dialogue beats to step aside whenever your action is eligible. |
 | `exclusive` | Optional | Unset | `true` or `false`. When `exclusive: true` and `group` is set, at most **one** action from that group can fire on a single turn (preventing contradictions like following and waiting in the same breath). |
 | `useConfirmationWindow` | Optional | `false` | When `true`, Skyrim shows a Yes/No popup box asking the player for permission before the action runs. Clicking *No* cancels silently. |
@@ -314,20 +312,18 @@ Use `buckets` when players or NPCs might say words like *"a few coins"* or *"a h
 
 SkyrimNet ships **10 standard categories** in `skyrimnet.base/actions/cat_*.yaml`. Almost every mod action should simply set `category:` to one of these 10 IDs so the NPC's prompt stays compact and organized:
 
-| `category` ID | Menu Heading | Typical Actions & Built-In Auto-Focus (`focusWhen`) |
+| `category` ID | Menu Heading | Typical Actions |
 |---|---|---|
-| `combat` | Combat & Standoff | Attack, ceasefire, yield, arrest, intimidate, spare *(auto-focuses in combat, with drawn weapons, or talking to guards)* |
-| `follower` | Follower & Companion | Follow along, join as companion, wait here, stop following, dismiss *(auto-focuses when already following)* |
-| `movement` | Movement & Posture | Walk to, sit, lie down, stand up, carriage travel *(auto-focuses for carriage drivers)* |
+| `combat` | Combat & Standoff | Attack, ceasefire, yield, arrest, intimidate, spare |
+| `follower` | Follower & Companion | Follow along, join as companion, wait here, stop following, dismiss |
+| `movement` | Movement & Posture | Walk to, sit, lie down, stand up, carriage travel |
 | `items` | Items & Gear | Give item, take item, let inspect pack, equip, unequip, drink/eat |
-| `economy` | Trade & Coin | Trade/barter, buy, sell, give gold, repay debt, rent room, train *(auto-focuses for merchants, innkeepers, and trainers)* |
+| `economy` | Trade & Coin | Trade/barter, buy, sell, give gold, repay debt, rent room, train |
 | `magic` | Magic & Spells | Heal, buff, ward, summon, cast spell |
-| `expression` | Expression & Music | Sing known song, compose song, stop singing, dance, gesture *(auto-focuses for bards)* |
-| `relationships` | Relationships & Commitments | Propose dating/marriage, accept/refuse, breakup, divorce *(auto-focuses for spouses and lovers)* |
+| `expression` | Expression & Music | Sing known song, compose song, stop singing, dance, gesture |
+| `relationships` | Relationships & Commitments | Propose dating/marriage, accept/refuse, breakup, divorce |
 | `intimacy` | Intimacy & Affection | Start, guide, change pace/position, or end affectionate/intimate scenes |
 | `world` | World & Quests | Quest dialogue beats, unlock/lock doors, campfires, world objects |
-
-> **Automatic 2-Turn Focus Memory:** Whenever an action in any category runs, SkyrimNet automatically keeps that category focused for the next **2 turns** of conversation so follow-up actions in the same category show their `summary` lines.
 
 ### Defining a Custom Category File (Rare / Optional)
 
@@ -340,7 +336,6 @@ name: cat_alchemy
 categoryId: alchemy          # Also accepts `id:` — actions reference this in `category: alchemy`
 displayName: "Alchemy & Brewing"
 summary: "Brew potions, distil poisons, or test ingredients at an alchemy lab."
-focusWhen: "has_nearby_alchemy_lab(npc.UUID)"
 ```
 
 | Field | Required? | What It Does |
@@ -351,7 +346,6 @@ focusWhen: "has_nearby_alchemy_lab(npc.UUID)"
 | `categoryId` *(or `id`)* | **Required** | Short lowercase ID that actions put in their `category:` field. |
 | `displayName` | **Required** | Heading printed in the NPC's action menu. |
 | `summary` | Optional | 1-sentence description (supports `{{ ... }}`). |
-| `focusWhen` | Optional | `true`/`false`, condition string, or `eligibilityRules` list — when true, expands the `summary` of every eligible action in this category. |
 
 ---
 

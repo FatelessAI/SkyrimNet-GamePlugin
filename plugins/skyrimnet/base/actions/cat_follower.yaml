@@ -4,4 +4,3 @@ name: cat_follower
 categoryId: follower
 displayName: Follower & Companion
 summary: Follow along, wait at a spot, stop following, or change companion status.
-focusWhen: is_effectively_following(npc.UUID) or is_follower(npc.UUID) or has_package(npc.UUID, "FollowPlayer")

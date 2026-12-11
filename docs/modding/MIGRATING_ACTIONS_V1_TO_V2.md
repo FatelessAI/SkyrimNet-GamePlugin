@@ -32,7 +32,7 @@ For mod authors updating existing SkyrimNet `actions/*.yaml` files to Actions v2
 
 **Why upgrade to v2 anyway?**
 - **No more broken item/spell lookups:** Instead of hoping the AI types an exact item name or hex ID, `choicesFrom: get_actor_inventory_choices(npc.UUID)` shows real carried items and hands the exact `Form` directly to Papyrus.
-- **Much cleaner dialogue prompts:** Your actions fit neatly into the 10 standard categories and expand their 1-line `summary` only when relevant (`focusWhen`), leaving more room and attention for roleplay.
+- **Much cleaner dialogue prompts:** Your actions fit neatly into the 10 standard categories as compact flat labels, leaving more room and attention for roleplay.
 - **Fewer false triggers:** Setting `risk: medium` / `risk: high` (or an explicit `minConfidence`) alongside a clear `description` runs the post-reply commitment check so NPCs don't fire actions when joking, threatening (*"Touch that again and I'll gut you!"*), or setting a price first (*"Twenty septims first, then I'll unlock it"*).
 
 ---
@@ -254,7 +254,7 @@ Common validation messages and quick fixes:
 - **`ACTION_V2_PARAM_KIND`:** Every `type: dynamic` parameter needs `kind: actor | choice | number | bool | text`.
 - **`ACTION_V2_CHOICES`:** Every `kind: choice` parameter needs either `choices:` or `choicesFrom:`.
 - **`ACTION_TARGET` / `ACTION_TARGET_CONFLICT`:** Provide *either* `questEditorId` + `scriptName` + `executionFunctionName` *or* `nativeHandler` (never both).
-- **`ACTION_ELIGIBILITY`:** A condition in `eligibilityRules` or `focusWhen` has a blank `comparisonOperator` — set `"=="`, `"!="`, etc.
+- **`ACTION_ELIGIBILITY`:** A condition in `eligibilityRules` has a blank `comparisonOperator` — set `"=="`, `"!="`, etc.
 
 ---
 
@@ -269,7 +269,7 @@ Common validation messages and quick fixes:
 - **SKSE C++ plugins (`nativeHandler`, Public API v20):** C++ mods can skip Papyrus quest wrappers by calling `PublicRegisterNativeActionHandler` and setting `nativeHandler: MyMod.DoAction` in YAML (omit `- type: speaker`, include `name:` on any `- type: static` entry, and convert `kind: actor` `uint64_t` `EntityUUID` values via `PublicUUIDToFormID`).
 
 ### 2. Relationship & Consequence Packs
-- **Show real consequences in `summary`:** Set `focusWhen: true` on major relationship turning points and use `{{ ... }}` placeholders in `summary` so the NPC sees side effects before agreeing (e.g. `"Accept marriage—will end your current romance with {{ otherPartner }}."`).
+- **Document real consequences in `summary` and `description`:** Use clear 1-sentence `summary` strings (for semantic indexing and resolver disambiguation) and `{{ ... }}` placeholders in `description` so the resolver sees side effects (e.g. `"Accept marriage—will end your current romance with {{ otherPartner }}."`).
 - **Separate "asking" from "answering":** Give the initiator and responder distinct labels (`propose marriage` vs `answer marriage proposal`) and distinct `eligibilityRules` (e.g. whether a proposal is currently pending).
 - **Scale `minConfidence` with permanence:** Use `0.60` for casual dating, and `0.75`–`0.85` (`risk: high`) for marriage, breakup, divorce, or exposing secrets.
 
