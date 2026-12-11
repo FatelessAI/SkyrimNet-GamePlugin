@@ -1,0 +1,6 @@
+kind: category
+version: 2
+name: cat_economy
+categoryId: economy
+displayName: Trade & Coin
+summary: Buy, sell, barter, pay coin, or settle debts and services.
