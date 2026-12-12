@@ -4,4 +4,3 @@ name: cat_movement
 categoryId: movement
 displayName: Movement & Posture
 summary: Walk to a spot, sit, lie down, stand up, or lead someone somewhere.
-focusWhen: is_in_faction(npc.UUID, "JobCarriageFaction") or is_in_faction(npc.UUID, "CarriageSystemFaction")
