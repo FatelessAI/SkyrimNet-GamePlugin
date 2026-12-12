@@ -4,7 +4,7 @@ description: >-
   Migrate SkyrimNet version 1 custom action YAML files (and plugin manifests) to Actions v2.0,
   or author new version 2 SkyrimNet actions and category files. Activate whenever the user asks
   to upgrade, port, convert, or create SkyrimNet actions/*.yaml files, flatten SUB_CATEGORY
-  folders, wire choicesFrom decorators, bind Public API v20 nativeHandler actions, or validate
+  folders, wire choicesFrom decorators, bind Public API v22 nativeHandler actions, or validate
   a SkyrimNet action plugin.
 ---
 
@@ -22,7 +22,7 @@ Use this runbook whenever porting a SkyrimNet plugin's `actions/*.yaml` files fr
    - Map every parent `customCategory` (and nested `customParentCategory` chain) to its `eligibilityRules` so no parent eligibility check is lost when folder files are removed.
 3. **Verify target signatures & mod decorators:**
    - If Papyrus `.psc` source files (or live `skyrimnet-mcp` tools like `get_quest_script_functions` / `get_decorators`) are available, inspect the exact parameter order and Papyrus types (`Actor`, `Form`, `ObjectReference`, `Spell`, `Int`, `Float`, `Bool`, `String`, or typed arrays including `Actor[]`, `Form[]`, `String[]`, and derived form arrays like `Armor[]`, `Weapon[]`, `Spell[]`, `Keyword[]`, `Faction[]`) and any custom C++/Papyrus decorators the mod registers for `choicesFrom` or `eligibilityRules`.
-   - Note whether any Papyrus wrapper can be upgraded from fragile name-string lookup (`String asItemName`) to direct typed parameters (`Form akItem`, `Armor[] akOutfit`, `Actor akTarget`), or whether an SKSE C++ mod wants to replace a Papyrus quest trampoline with a `nativeHandler` registered via `PublicRegisterNativeActionHandler` (Public API v20) — **only** if the user wants `.psc`/`.pex` or C++ changes too; otherwise keep the existing Papyrus signature and parameter order intact.
+   - Note whether any Papyrus wrapper can be upgraded from fragile name-string lookup (`String asItemName`) to direct typed parameters (`Form akItem`, `Armor[] akOutfit`, `Actor akTarget`), or whether an SKSE C++ mod wants to replace a Papyrus quest trampoline with a `nativeHandler` registered via `PublicRegisterNativeActionHandler` (Public API v22) — **only** if the user wants `.psc`/`.pex` or C++ changes too; otherwise keep the existing Papyrus signature and parameter order intact.
 
 ---
 
@@ -70,7 +70,7 @@ Add `"action_contract_version": 2` to `manifest.json` once all `actions/*.yaml` 
 ### 3. Execution Target (Mutually Exclusive)
 Set **one** target — never both:
 - **Papyrus Quest Script:** `questEditorId`, `scriptName`, `executionFunctionName`
-- **C++ Native Handler:** `nativeHandler` (no whitespace, e.g. `BardSinging.PlayKnownSong` or an SKSE plugin ID registered via `PublicRegisterNativeActionHandler` in Public API v20; omit `questEditorId`, `scriptName`, and `executionFunctionName`).
+- **C++ Native Handler:** `nativeHandler` (no whitespace, e.g. `BardSinging.PlayKnownSong` or an SKSE plugin ID registered via `PublicRegisterNativeActionHandler` in Public API v22; omit `questEditorId`, `scriptName`, and `executionFunctionName`).
   - **`nativeHandler` parameter conventions:** The C++ callback receives `(uint64_t entityUuid, const char* paramsJson)` directly, so omit `- type: speaker` from `parameterMapping` unless your JSON parser specifically expects a `"speaker"` hex-string field. Always include `name:` on `- type: static` entries so they serialize into `paramsJson`. Dynamic `kind: actor` slots bind a 64-bit integer `EntityUUID` (`uint64_t`, validated live before queueing and convertible on the game thread via `PublicUUIDToFormID`).
 
 ### 4. Convert `parameterMapping` (Preserve Exact Positional Order for Papyrus!)
@@ -91,7 +91,7 @@ For Papyrus actions, keep `- type: speaker` and `- type: static` (`value: ...`) 
 - **`optional` & `default`:** Set `optional: true` + `default: <val>` only when the action should still execute if the slot was omitted.
 
 ### 5. Set `risk`, `minConfidence`, `group` & `eventString`
-- **`risk`:** Valid values are **`normal`** (default `0.50` gate), **`medium`** (`0.60`), or **`high`** (`0.70`, for attacking, handing over gold/items, permanent companion recruitment/dismissal, marriage/divorce/breakup).
+- **`risk`:** Valid values are **`normal`** (default `0.50` gate), **`medium`** (`0.60`), or **`high`** (`0.70`, for attacking, handing over gold/items, permanent companion recruitment/dismissal, marriage/divorce/breakup). Every risk level is checked; `minConfidence: 0` removes the check for one action.
 - **`minConfidence`:** Optional `[0.0, 1.0]` override (e.g. `0.75`–`0.85` on irreversible relationship or crime actions).
 - **`group` + `exclusive: true`:** Add on mutually exclusive sibling actions (e.g. `group: follower_state` across `follow along`, `wait here`, `stop following`). **Follower hand-over contract:** placing a pack's follow/wait/stop actions in `category: follower` with `group: follower_state` is the authoritative v2 signal that tells core's `AccompanyTarget` (`follow along`) and overlapping vanilla/DLC follower dialogue beats to step aside whenever those actions are eligible (unrelated `category: follower` actions that omit `group: follower_state` will not suppress core).
 - **`eventString` & `confirmationText`:** Reference `{{ actor.name }}`, `{{ player.name }}`, and `{{ <slot> }}` or `{{ <paramName> }}` (both automatically render human-readable display labels instead of raw UUIDs or hex FormIDs).
