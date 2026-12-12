@@ -229,7 +229,7 @@ Keep your `parameterMapping` entries in the **exact same order** as your Papyrus
 ### Step 5: Pick `risk`, `infer`, and Conflict `group`s
 
 1. **Set `risk`:**
-   - `risk: normal` *(default)* for harmless or easily undone actions (`follow along`, `wait here`, `sit`, `sing a song`). Checked at a `0.50` bar; set `minConfidence: 0` if one action should skip the check.
+   - `risk: normal` *(default)* for harmless or easily undone actions (`follow along`, `wait here`, `sit`, `sing a song`). Checked at a `0.50` bar; set `minConfidence: 0` if one action should skip the check (a choice option with its own `minConfidence` still brings it back).
    - `risk: medium` for noticeable state changes (`rent room`, `equip gear`, `change patrol`).
    - `risk: high` for fights, handing over gold/items, permanent companion recruitment/dismissal, or relationship commitments (`attack`, `give gold`, `propose marriage`, `divorce`).
 2. **Decide whether silent context should fill in unspoken slots (`infer`):**
