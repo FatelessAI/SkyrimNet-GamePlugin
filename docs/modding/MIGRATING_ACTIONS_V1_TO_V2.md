@@ -33,7 +33,7 @@ For mod authors updating existing SkyrimNet `actions/*.yaml` files to Actions v2
 **Why upgrade to v2 anyway?**
 - **No more broken item/spell lookups:** Instead of hoping the AI types an exact item name or hex ID, `choicesFrom: get_actor_inventory_choices(npc.UUID)` shows real carried items and hands the exact `Form` directly to Papyrus.
 - **Much cleaner dialogue prompts:** Your actions fit neatly into the 10 standard categories as compact flat labels, leaving more room and attention for roleplay.
-- **Fewer false triggers:** Setting `risk: medium` / `risk: high` (or an explicit `minConfidence`) alongside a clear `description` runs the post-reply commitment check so NPCs don't fire actions when joking, threatening (*"Touch that again and I'll gut you!"*), or setting a price first (*"Twenty septims first, then I'll unlock it"*).
+- **Fewer false triggers:** Every v2 action gets the post-reply commitment check, with a bar set by `risk` (or `minConfidence`). A clear `description` helps it keep NPCs from firing actions when joking, threatening (*"Touch that again and I'll gut you!"*), or setting a price first (*"Twenty septims first, then I'll unlock it"*).
 
 ---
 
@@ -79,7 +79,7 @@ In Actions v2, there are no nested sub-menus — all actions live directly insid
 In v1, `name` and `description` tried to do everything at once. In v2, each field has one clear job:
 
 - **`label`:** **2–4 everyday lowercase words** describing the action (`give gold`, `rent a room`, `follow along`, `start intimate scene`). The NPC writes `<game_action>give gold</game_action>` at the end of its line. Avoid mod prefixes (`TTM_`, `SA_`) or underscores.
-- **`summary`:** **One short sentence (`<= 160` chars)** shown in the menu when the category or action is focused:
+- **`summary`:** **One short sentence (`<= 160` chars)** used to match what the NPC said to the right action (it is not shown in the menu, which lists labels only):
   ```yaml
   summary: "Hand coins directly to someone nearby right now."
   ```
@@ -229,7 +229,7 @@ Keep your `parameterMapping` entries in the **exact same order** as your Papyrus
 ### Step 5: Pick `risk`, `infer`, and Conflict `group`s
 
 1. **Set `risk`:**
-   - `risk: normal` *(default)* for harmless or easily undone actions (`follow along`, `wait here`, `sit`, `sing a song`). Runs no commitment check; with no dynamic parameters and a unique `label`, it fires directly on the `<game_action>` tag without reading `description` (set `minConfidence` or `risk: medium` if `description` must be checked).
+   - `risk: normal` *(default)* for harmless or easily undone actions (`follow along`, `wait here`, `sit`, `sing a song`). Checked at a `0.50` bar; set `minConfidence: 0` if one action should skip the check.
    - `risk: medium` for noticeable state changes (`rent room`, `equip gear`, `change patrol`).
    - `risk: high` for fights, handing over gold/items, permanent companion recruitment/dismissal, or relationship commitments (`attack`, `give gold`, `propose marriage`, `divorce`).
 2. **Decide whether silent context should fill in unspoken slots (`infer`):**
@@ -266,7 +266,7 @@ Common validation messages and quick fixes:
 - **Use `is_effectively_following` instead of `is_follower`:** Gate `follow along` on `is_effectively_following == false` and `wait here` on `is_effectively_following == true` so waiting followers can be asked to follow again, and clarify in `wait here`'s `description` that *"walk ahead and meet me at the inn"* is **not** waiting on this spot.
 - **Two-step shopping (`dependsOn`):** When buying from a nearby merchant, bind `vendor` (`kind: actor`) first, then set `dependsOn: vendor` on the `item` parameter (`choicesFrom: "get_merchant_choices(bound_slots.akVendor)"`).
 - **Full outfits (`many: true`):** On `EquipArmor`, set `many: true` on a `Form[]` (or derived `Armor[]`, `Weapon[]`, `Spell[]`) parameter so an NPC can put on helmet, cuirass, and boots in one turn.
-- **SKSE C++ plugins (`nativeHandler`, Public API v20):** C++ mods can skip Papyrus quest wrappers by calling `PublicRegisterNativeActionHandler` and setting `nativeHandler: MyMod.DoAction` in YAML (omit `- type: speaker`, include `name:` on any `- type: static` entry, and convert `kind: actor` `uint64_t` `EntityUUID` values via `PublicUUIDToFormID`).
+- **SKSE C++ plugins (`nativeHandler`, Public API v22):** C++ mods can skip Papyrus quest wrappers by calling `PublicRegisterNativeActionHandler` and setting `nativeHandler: MyMod.DoAction` in YAML (omit `- type: speaker`, include `name:` on any `- type: static` entry, and convert `kind: actor` `uint64_t` `EntityUUID` values via `PublicUUIDToFormID`).
 
 ### 2. Relationship & Consequence Packs
 - **Document real consequences in `summary` and `description`:** Use clear 1-sentence `summary` strings (for semantic indexing and resolver disambiguation) and `{{ ... }}` placeholders in `description` so the resolver sees side effects (e.g. `"Accept marriage—will end your current romance with {{ otherPartner }}."`).
