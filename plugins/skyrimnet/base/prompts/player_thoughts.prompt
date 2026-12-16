@@ -133,7 +133,7 @@ How does this feel? What's your gut reaction? Stay in your body, not your head.
 {% if event.type == "direct_narration" or event.type == "pickpocket" or event.type == "persistent_generic" %}
 - (what happened) {{ format_event(event, "verbose") }}
 {% else %}
-- {% if isValidActor(event.originatingActor) %}{{ get_name(event.originatingActor) }}{% if event.targetActor == npc.UUID %} (to you){% else if isValidActor(event.targetActor) %} (to {{ get_name(event.targetActor) }}){% endif %}{% else if event.data and event.data.speaker != "" %}{{ event.data.speaker }}{% else %}Someone{% endif %}: {{ format_event(event, "verbose") }}
+- {% if isValidActor(event.originatingActor) %}{{ get_name(event.originatingActor) }}{% if event.targetActor == npc.UUID %} (to you){% else if isValidActor(event.targetActor) %} (to {{ get_name(event.targetActor) }}){% else if event.data and default(event.data.to_unseen_voice, false) %} (to an unseen voice){% endif %}{% else if event.data and event.data.speaker != "" %}{{ event.data.speaker }}{% else %}Someone{% endif %}: {{ format_event(event, "verbose") }}
 {% endif %}
 {% endif %}{% endif %}{% endfor %}
 This is what is on your mind now, the last of it most of all. Don't reply to it; react to it — what it means to you, how it lands.
