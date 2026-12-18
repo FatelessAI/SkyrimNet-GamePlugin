@@ -7,6 +7,7 @@
   "author": "skyrimnet",
   "version": "0.25.3",
   "min_skyrimnet_version": "0.30.0",
+  "action_contract_version": 2,
   "supersedes": [
     { "id": "min.skyrimnet-prompts-cache-enabled", "below": "2.0.0" }
   ],

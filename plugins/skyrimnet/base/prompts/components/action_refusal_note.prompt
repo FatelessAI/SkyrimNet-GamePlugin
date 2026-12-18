@@ -1,0 +1,4 @@
+{# Private speaker-only note (`EVENT_ACTION_REFUSAL`) informing the NPC why an attempted
+   `<game_action>` did not take effect in the world (missing target/item or failed backstop).
+   Rendered only into the speaker's own `[ user ]` history (`audienceStrict = true`). #}
+{% set _spk = default(speaker, "Speaker") %}{% set _act = default(action, "action") %}{% set _rsn = default(reason, "missing_target") %}{% set _slot = default(slot, "") %}{% if _rsn == "missing_target" %}{% if _slot != "" %}Private note for {{ _spk }}: your attempted '{{ _act }}' action did not take effect because no valid {{ _slot }} was available or specified.{% else %}Private note for {{ _spk }}: your attempted '{{ _act }}' action did not take effect because the target or item was not available.{% endif %}{% else %}Private note for {{ _spk }}: your attempted '{{ _act }}' action could not be carried out right now because its in-world conditions were not met.{% endif %}
