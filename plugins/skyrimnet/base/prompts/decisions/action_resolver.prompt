@@ -1,0 +1,78 @@
+{# Decision template: Actions v2.0 Stage 0 Action Resolver (and sampled ExplicitNone shadow audit).
+   Renders the scene state, recent conversation history, current exchange, and resolution instructions.
+   C++ replaces the placeholder `[ criteria ]` entries with opaque numbered candidate keys (`1..K`)
+   whose descriptions are each eligible action's multi-line rendered rubric, plus `none` using
+   `_meta_none_criterion` (stripped from `state` before sending). #}
+{% set _spk_name = "Speaker" %}
+{% if exists("speaker_name") and speaker_name != "" %}{% set _spk_name = speaker_name %}{% else if exists("npc") and existsIn(npc, "name") %}{% set _spk_name = npc.name %}{% endif %}
+{% set _omit_thought = false %}
+{% if exists("omit_internal_thought") and omit_internal_thought %}{% set _omit_thought = true %}{% endif %}
+{% set _audit_none = false %}
+{% if exists("audit_explicit_none") and audit_explicit_none %}{% set _audit_none = true %}{% endif %}
+
+[ state speaker ]
+{% if exists("speaker_text") and speaker_text != "" %}
+{{ speaker_text }}
+{% else if exists("npc") and existsIn(npc, "UUID") and npc.UUID != 0 %}
+{% set _spk = decnpc(npc.UUID) %}{{ _spk.name }}, {{ _spk.gender }} {{ _spk.race }}.
+{{ render_character_profile("short_inline", npc.UUID) }}
+{% else %}
+{{ _spk_name }}
+{% endif %}
+[ end state ]
+
+[ state location ]
+{% if exists("location_text") and location_text != "" %}
+{{ location_text }}
+{% else if exists("location") and location != "" %}
+{{ location }}
+{% else if exists("npc") and existsIn(npc, "UUID") and npc.UUID != 0 %}
+{{ get_location(npc.UUID) }}
+{% else %}
+Unknown location
+{% endif %}
+[ end state ]
+
+[ state recent_history ]
+{% if exists("recent_history_text") %}
+{% if recent_history_text != "" %}{{ recent_history_text }}{% else %}(no prior dialogue in this scene){% endif %}
+{% else if exists("npc") %}
+{{ render_template("components\\event_history_compact") }}
+{% else %}
+(no prior dialogue in this scene)
+{% endif %}
+[ end state ]
+
+[ state current_exchange ]
+[SPEAKER]: {{ _spk_name }}
+{% if exists("listener_name") and listener_name != "" %}[ADDRESSED LISTENER]: {{ listener_name }}
+{% endif %}{% if exists("line_answered") and line_answered != "" %}[LINE ANSWERED]: {{ line_answered }}
+{% endif %}[SPOKEN REPLY]: {% if exists("spoken_reply") and spoken_reply != "" %}{{ spoken_reply }}{% else %}(silent){% endif %}
+{% if not _omit_thought and exists("internal_thought") and internal_thought != "" %}[INTERNAL THOUGHT (private, subordinate to spoken reply)]: {{ internal_thought }}
+{% endif %}{% if exists("game_action_label") and game_action_label != "" %}[SELECTED GAME ACTION]: {{ game_action_label }}{% if exists("game_action_hint") and game_action_hint != "" %} | {{ game_action_hint }}{% endif %}{% endif %}
+[ end state ]
+
+[ state _meta_none_criterion ]
+{% if _audit_none %}
+The speaker's spoken reply does not claim, perform, or commit to executing any of these actions right now: it is ordinary conversation, refusal, deferral, conditional bargaining, or past recollection.
+{% else %}
+None of the offered game actions matches what {{ _spk_name }} is actually executing right now: {{ _spk_name }} is merely conversing, refusing, stalling, speaking hypothetically, issuing a conditional demand or warning without acting yet, or referring to past or distant future events.
+{% endif %}
+[ end state ]
+
+[ question action choice ]
+{% if _audit_none %}
+{{ _spk_name }} emitted `<game_action>none</game_action>` on `current_exchange`. Decide whether {{ _spk_name }}'s `[SPOKEN REPLY]` nonetheless explicitly claims or commits to performing one of the listed core actions right now on this turn (for example saying "I am right behind you, lead on" as if following, or "I will stay right here until you return" as if waiting).
+Pick an action ONLY when `[SPOKEN REPLY]` unmistakably states that {{ _spk_name }} is performing or sustaining that exact mechanic right now. Choose `none` for ordinary dialogue, refusals, threats, future plans, or unfulfilled prerequisites.
+{% else %}
+Decide which single offered game action, if any, {{ _spk_name }} is executing right now in `current_exchange`.
+`[SELECTED GAME ACTION]` shows the label (and optional hint) {{ _spk_name }} wrote at the end of the turn, and `[SPOKEN REPLY]` is what {{ _spk_name }} actually said aloud in answer to `[LINE ANSWERED]`.
+Use `recent_history` to resolve pronouns, short agreements ("Very well", "Here, take it"), and ongoing requests, respecting temporal and location boundaries: turns before a time-skip marker (`*...passes...*`, `*...later...*`, `[Earlier today]`, `[Yesterday]`) or a location move (`[Now at ...]`) belong to an earlier scene and do not carry active unspoken commitments into the present moment.
+If `[INTERNAL THOUGHT]` is present, treat it strictly as subordinate context: private hesitation never overrides a clear spoken commitment, and private desire never triggers an action that `[SPOKEN REPLY]` withholds or defers.
+Choose the action whose description and conditions match what {{ _spk_name }} is doing on this exact turn. Choose `none` if none of the offered actions fits or if {{ _spk_name }} is refusing, stalling, bargaining on an unmet prerequisite, or speaking hypothetically.
+{% endif %}
+[ criteria ]
+1: Candidate action placeholder
+none: No offered action applies right now
+[ end criteria ]
+[ end question ]

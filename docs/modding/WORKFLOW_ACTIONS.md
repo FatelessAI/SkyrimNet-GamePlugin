@@ -4,11 +4,11 @@
 
 ## What Are Actions?
 
-Actions are YAML files that:
-- Define behaviors NPCs can perform in response to dialogue
-- Map to specific Papyrus script functions
-- Include eligibility rules (who can perform the action)
-- Expose parameters the LLM can fill at runtime
+Actions are YAML files under a plugin's `actions/` folder (`version: 2`; see **[ACTIONS_V2_REFERENCE.md](ACTIONS_V2_REFERENCE.md)** for every YAML field and **[MIGRATING_ACTIONS_V1_TO_V2.md](MIGRATING_ACTIONS_V1_TO_V2.md)** for upgrading older v1 actions) that:
+- Appear in SkyrimNet's 10 standard categories (`combat`, `follower`, `movement`, `items`, `economy`, `magic`, `expression`, `relationships`, `intimacy`, `world`) with a short natural `label` and 1-sentence `summary`
+- Call a Papyrus quest script function (`questEditorId` + `scriptName` + `executionFunctionName`) or a registered C++ handler (`nativeHandler`)
+- Include `eligibilityRules` controlling which NPCs can perform the action right now
+- Define typed parameter slots (`actor`, `choice`, `number`, `bool`, `text`) that SkyrimNet fills in automatically after the NPC speaks
 
 ---
 
@@ -168,7 +168,8 @@ mcp_skyrimnet-mcp_get_decorators:
 | `is_in_faction` | `actor`, `factionEditorID` | boolean | Faction membership |
 | `get_faction_rank` | `actor`, `factionEditorID` | integer | Faction rank |
 | `get_actor_value` | `actor`, `avName` | number | Skills, stats |
-| `is_follower` | `actor` | boolean | Follower check |
+| `is_follower` | `actor` | boolean | Vanilla/framework follower check |
+| `is_effectively_following` | `actor` | boolean | Active non-waiting `FollowPlayer` / `kFollow` package check (unclobbered) |
 | `is_in_combat` | `actor` | boolean | Combat state |
 | `is_hostile_to_actor` | `actor`, `otherActor` | boolean | Hostility |
 | `distance_between` | `actor`, `otherActor` | number | Proximity (game units) |
@@ -235,21 +236,32 @@ description: "Opens trade menu. Only works for merchants not in combat."
 description: "Use ONLY if {{ player.name }} asks to trade and you agree. Otherwise, do NOT use this action."
 ```
 
-### Step 4.3: Construct YAML Structure
+### Step 4.3: Construct `version: 2` YAML Structure
+
+See [ACTIONS_V2_REFERENCE.md](ACTIONS_V2_REFERENCE.md) for all slot kinds (`actor`, `choice`, `number`, `bool`, `text`), `choicesFrom` decorators, `buckets`, `infer`, `open`, `many`, and `dependsOn`.
 
 ```yaml
-name: "ActionName"
-description: "Description for LLM decision-making"
+version: 2
+name: "ActionName"                  # Must match filename stem (`actionname.yaml`)
+label: "natural verb phrase"        # 2-4 lowercase words written inside <game_action>label</game_action>
+summary: "One short sentence shown in the menu (<= 160 chars, supports {{ ... }})."
+description: "Detailed instructions explaining what the action does and when the speaker actually does it right now (vs. refusing, joking, or setting a price first)."
+category: "items"                   # combat | follower | movement | items | economy | magic | expression | relationships | intimacy | world
+risk: "normal"                      # normal | medium | high
 
+# Target Option A: Papyrus quest script (OR use `nativeHandler: Handler.Id` instead of these 3 fields)
 questEditorId: "QuestEditorID"
 scriptName: "ScriptName"
 executionFunctionName: "FunctionName"
 
 parameterMapping:
-  - type: "speaker"        # First param: the NPC
+  - type: "speaker"                 # First param: the speaking NPC
   - type: "dynamic"
-    name: "param_name"
-    description: "Description for LLM"
+    name: "akTarget"
+    slot: "target"
+    kind: "actor"
+    choicesFrom: "get_nearby_actor_choices(npc.UUID)"
+    description: "Who this action targets right now."
   - type: "static"
     value: "fixed_value"
 
@@ -264,7 +276,7 @@ eligibilityRules:
 
 tags: []
 
-eventString: "{{ actor.name }} performed the action for {{ player.name }}"
+eventString: "{{ actor.name }} performed the action on {{ target }}"
 isShortLived: false
 
 enabled: true
@@ -374,7 +386,7 @@ mcp_skyrimnet-mcp_execute_quest_function:
 | `{{ player.name }}` | Player's name |
 | `{{ player.UUID }}` | Player's UUID |
 | `{{ action_name }}` | Name of the action |
-| `{{ param_name }}` | Any dynamic parameter by name |
+| `{{ param_name }}` / `{{ slot_name }}` | Human-readable display label of any dynamic parameter/slot (never raw UUIDs or hex FormIDs) |
 
 **For pronouns, use `decnpc()`:**
 ```
@@ -387,66 +399,83 @@ mcp_skyrimnet-mcp_execute_quest_function:
 
 ## Complete Examples
 
-### Example: Trade Action
+### Example: Trade Action (`economy`)
 
 ```yaml
+version: 2
 name: "OpenTrade"
-description: "Use ONLY if {{ player.name }} asks to trade and you agree. Otherwise, do NOT use this action."
+label: "open trade"
+summary: "Open your shop inventory so {{ player.name }} can buy and sell goods."
+description: "Open the barter menu right now because {{ player.name }} asked to trade and you agreed. Do NOT use when refusing service, closed for the night, or merely chatting about prices."
+category: "economy"
+risk: "normal"
 
 # Your mod's quest and script; OpenTrade_Execute calls akActor.ShowBarterMenu()
 questEditorId: "MyMod_Quest"
 scriptName: "MyMod_Actions"
 executionFunctionName: "OpenTrade_Execute"
 
-parameterMapping: []
+parameterMapping:
+  - type: "speaker"
 
 eligibilityRules:
   - conditions:
       - decoratorName: "is_in_faction"
         arguments: ["currentActor", "JobMerchantFaction"]
-        comparisonOperator: "!="
-        expectedValue: -2
+        comparisonOperator: "=="
+        expectedValue: true
     logicalOperator: "AND"
     required: true
 
-tags: []
 enabled: true
 defaultPriority: 5
 ```
 
-### Example: Follow Action with Event String
+### Example: Follow Action with Conflict Group (`follower`)
 
 ```yaml
+version: 2
 name: "AccompanyTarget"
-description: "Start accompanying {{ player.name }}. Only use when {{ player.name }} explicitly asks you to follow them."
+label: "follow along"
+summary: "Start following and travelling with {{ player.name }} right now."
+description: "Start accompanying {{ player.name }} right now. Only use when {{ player.name }} asked you to come along and you agree to head out now (not when promising to travel together later)."
+category: "follower"
+risk: "normal"
+group: "follower_state"
+exclusive: true
 
-questEditorId: "SkyrimNetQuest"
-scriptName: "SkyrimNetInternal"
+questEditorId: "skynet_MainController"
+scriptName: "skynet_Library"
 executionFunctionName: "StartFollow_Execute"
 
-parameterMapping: []
+parameterMapping:
+  - type: "speaker"
 
 eligibilityRules:
   - conditions:
-      - decoratorName: "is_follower"
+      - decoratorName: "is_effectively_following"
         arguments: ["currentActor"]
         comparisonOperator: "=="
         expectedValue: false
     logicalOperator: "AND"
     required: true
 
-eventString: "{{ actor.name }} began following {{ player.name }}"
+eventString: "{{ actor.name }} began following {{ player.name }}."
 isShortLived: false
-
 enabled: true
 defaultPriority: 5
 ```
 
-### Example: Complex Eligibility (AND with OR)
+### Example: Complex Eligibility (`AND` with `OR`)
 
 ```yaml
+version: 2
 name: "DF_DemandOral"
-description: "Put {{ player.name }}'s mouth to use. Use when you want to assert dominance."
+label: "demand service"
+summary: "Initiate an intimate dominance scene with {{ player.name }} right now."
+description: "Start the scene right now in this exchange. Do NOT use for verbal warnings, threats, or reminders."
+category: "intimacy"
+risk: "high"
 
 questEditorId: "_DTools"
 scriptName: "_dftools"
@@ -456,7 +485,7 @@ parameterMapping:
   - type: "speaker"
 
 eligibilityRules:
-  # Must be the Devious Follower master
+  # Rule 1: Must be the Devious Follower master
   - conditions:
       - decoratorName: "is_in_faction"
         arguments: ["currentActor", "_DMaster"]
@@ -464,8 +493,8 @@ eligibilityRules:
         expectedValue: true
     logicalOperator: "AND"
     required: true
-  
-  # Either has sex rule OR willpower is broken
+
+  # Rule 2: Either has sex rule OR willpower is broken
   - conditions:
       - decoratorName: "is_in_faction"
         arguments: ["player", "_DFSexRule"]
@@ -478,20 +507,22 @@ eligibilityRules:
     logicalOperator: "OR"
     required: true
 
-tags: []
-
-eventString: "{{ actor.name }} used {{ player.name }}'s mouth."
+eventString: "{{ actor.name }} initiated a scene with {{ player.name }}."
 isShortLived: false
-
 enabled: true
 defaultPriority: 5
 ```
 
-### Example: Dynamic Parameters
+### Example: Dynamic Choice Parameter (`kind: choice`)
 
 ```yaml
+version: 2
 name: "SetCombatStyle"
-description: "Change your combat approach when {{ player.name }} requests it."
+label: "change combat style"
+summary: "Switch your fighting approach between aggressive, defensive, or ranged."
+description: "Change how you fight right now because {{ player.name }} asked you to adjust tactics and you agreed."
+category: "combat"
+risk: "normal"
 
 questEditorId: "FollowerModQuest"
 scriptName: "FollowerScript"
@@ -500,21 +531,26 @@ executionFunctionName: "SetCombatStyle"
 parameterMapping:
   - type: "speaker"
   - type: "dynamic"
-    name: "style"
-    description: "Combat style: 'aggressive', 'defensive', or 'ranged'"
+    name: "asStyle"
+    slot: "combat style"
+    kind: "choice"
+    choices:
+      aggressive: Rush into melee and press the attack.
+      defensive: Hold position, block, and protect allies.
+      ranged: Keep distance and fight with bows or magic.
+    description: "Which combat approach you are switching to right now."
 
 eligibilityRules:
   - conditions:
-      - decoratorName: "is_follower"
+      - decoratorName: "is_effectively_following"
         arguments: ["currentActor"]
         comparisonOperator: "=="
         expectedValue: true
     logicalOperator: "AND"
     required: true
 
-eventString: "{{ actor.name }} changed to {{ style }} combat style"
+eventString: "{{ actor.name }} switched to a {{ combat style }} combat style."
 isShortLived: true
-
 enabled: true
 defaultPriority: 5
 ```

@@ -1,0 +1,6 @@
+kind: category
+version: 2
+name: cat_magic
+categoryId: magic
+displayName: Magic & Spells
+summary: Cast healing, wards, buffs, summons, or offensive spells.
