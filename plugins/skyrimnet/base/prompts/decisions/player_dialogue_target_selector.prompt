@@ -1,4 +1,4 @@
-{# Decision template: who the player is addressing, as one choice over the legal (speaker, target)
+{# skyrimnet-capabilities: unaware-direct-address #}{# Decision template: who the player is addressing, as one choice over the legal (speaker, target)
    pairs the game enumerated. Rendered into a decisions request, never into chat messages.
    Sent when dialogue.decisions.useForPlayerTarget is on; target_selectors/player_dialogue_target_selector
    is the chat fallback.
@@ -8,8 +8,11 @@
    (the player's line), crosshairTarget, lastSpeaker, lastDialogueTarget, events, maxRecentEvents.
    The speaker of a pair is the NPC who answers; the virtual-NPC rules and no self-target are already
    applied to the pairs. Keys are short and numbered per request (s2_tplayer, s2_t5); use p.key as given.
-   There is no none option: someone always answers the player. When the game gets no usable answer, the
+   With an aware audience, someone answers. When the game gets no usable answer, the
    NPC in the crosshair answers, else the nearest one. The crosshair target leads decision_speakers.
+
+   With unaware speakers, the game also supplies decision_player_words, decision_unaware_pairs and
+   decision_allow_silence. The matching direct_address option is required before an unaware NPC can answer.
 
    A criterion is one line; profiles and other multi-line decorators belong in the state blocks. #}
 {% set ss = get_speaker_selector_settings() %}
@@ -54,7 +57,7 @@ No one has spoken yet.
 [ state nearby ]
 {% for c in decision_speakers %}
 {% set cinfo = decnpc(c.UUID) %}
-{{ cinfo.name }}{% if lookedAtUUID != 0 and c.UUID == lookedAtUUID %} [LOOKED AT]{% endif %}{% if cinfo.isVirtual %}{% if c.isPrivateVirtual %} (virtual: a voice only {{ player.name }} hears){% else %} (virtual: heard by everyone here, but not physically present){% endif %}{% else %} ({{ cinfo.gender }} {{ cinfo.race }}, {{ units_to_meters(c.distance) }}m away){% endif %}{% if tagCompanion and is_follower(c.UUID) %} [COMPANION]{% endif %}{% if tagEngaged and is_in_package(c.UUID, "SkyrimNet_PlayerFollowPackage") %} [ENGAGED]{% endif %}{% if tagInScene and ((is_plugin_loaded("SexLab.esm") and is_in_faction(c.UUID, "SexLabAnimatingFaction")) or (is_plugin_loaded("OStim.esp") and is_in_faction(c.UUID, "OStimExcitementFaction"))) %} [IN SCENE]{% endif %}
+{{ cinfo.name }}{% if lookedAtUUID != 0 and c.UUID == lookedAtUUID %} [LOOKED AT]{% endif %}{% if exists("decision_unaware_pairs") and c.unaware %} [UNAWARE]{% if c.named %} [NAME MENTIONED]{% endif %}{% if c.aimed %} [AIMED AT WHEN SPOKEN]{% endif %}{% if c.inView %} [IN VIEW WHEN SPOKEN]{% endif %}{% if existsIn(c, "roleMatch") and c.roleMatch %} [MATCHING SPOKEN ROLE]{% endif %} [OPTION {% for p in decision_unaware_pairs %}{% if p.speakerUUID == c.UUID %}{{ p.key }}{% endif %}{% endfor %}]{% if c.outOfRange %} [TOO FAR TO ANSWER]{% endif %}{% endif %}{% if cinfo.isVirtual %}{% if c.isPrivateVirtual %} (virtual: a voice only {{ player.name }} hears){% else %} (virtual: heard by everyone here, but not physically present){% endif %}{% else %} ({{ cinfo.gender }} {{ cinfo.race }}, {{ units_to_meters(c.distance) }}m away){% endif %}{% if tagCompanion and is_follower(c.UUID) %} [COMPANION]{% endif %}{% if tagEngaged and is_in_package(c.UUID, "SkyrimNet_PlayerFollowPackage") %} [ENGAGED]{% endif %}{% if tagInScene and ((is_plugin_loaded("SexLab.esm") and is_in_faction(c.UUID, "SexLabAnimatingFaction")) or (is_plugin_loaded("OStim.esp") and is_in_faction(c.UUID, "OStimExcitementFaction"))) %} [IN SCENE]{% endif %}
 - {{ render_character_profile("short_inline", c.UUID) }}
 {% endfor %}
 {% if tagCompanion or tagEngaged or tagInScene %}
@@ -62,18 +65,32 @@ Tags: {% if tagCompanion %}[COMPANION] travels with {{ player.name }}. {% endif 
 {% endif %}
 [ end state ]
 
-[ question target choice ]
+{% if exists("decision_unaware_pairs") %}[ state exact_player_words ]
+{{ decision_player_words }}
+[ end state ]
+
+{% endif %}[ question target choice ]
 Decide who {{ player.name }} is speaking to in `player_line`, and so who answers. Each option names the person addressed and who they then speak to.
 `looking_at` is who {{ player.name }} is facing, and it is the strongest sign of who is addressed. The person marked [LOOKED AT] answers, even if {{ player.name }} was just talking to someone else, unless the line names or clearly refers to somebody else, or they cannot reply. Turning to look at someone is how {{ player.name }} turns to speak to them.
 `recent_dialogue` is the conversation so far, oldest first. `last_exchange` says who was talking to whom a moment ago: when no one is marked [LOOKED AT], a line that continues that exchange (a reply, thanks, an answer to a question, a follow-up) is for the person {{ player.name }} was just dealing with.
 `nearby` describes everyone in earshot and how far away they are. A name or clear reference in the line decides it. Otherwise the person marked [LOOKED AT] answers. With no one marked, prefer the person in the ongoing exchange, then the person whose role the line fits, then someone close by over someone far away. A remark plainly meant for the people traveling with {{ player.name }} goes to a companion.
 A virtual NPC has no body: choose one only when the line names it or plainly answers what it just said. Having spoken last does not make {{ player.name }}'s next line for it.
 Choose an option where the person addressed speaks to another NPC only when {{ player.name }} asks them to talk to, ask or tell that NPC something.
-When no one is marked [LOOKED AT], a line with no name in it that follows an exchange is for the person in that exchange. When the line could be for several people, choose the person marked [LOOKED AT], else whoever it most likely addresses.
+{% if exists("decision_unaware_pairs") %}For an [UNAWARE] person, use `exact_player_words` and the speech-time markers in `nearby`. Choose that person only for an unambiguous direct address. [MATCHING SPOKEN ROLE] identifies the listener the game resolved from a spoken role among those in whisper range. If the player clearly calls to that role, use that match. A mention, a quoted line, a remark to a companion or a mutter remains what it is even if an unaware person is within view. A [TOO FAR TO ANSWER] option identifies the intended person for a distance notice only.
+{% endif %}When no one is marked [LOOKED AT], a line with no name in it that follows an exchange is for the person in that exchange. When the line could be for several people, choose the person marked [LOOKED AT], else whoever it most likely addresses.
 [ criteria ]
 {% for p in decision_pairs %}
 {% set pv = false %}{% for s in decision_speakers %}{% if s.UUID == p.speakerUUID and s.isVirtual %}{% set pv = true %}{% endif %}{% endfor %}
 {{ p.key }}: {% if p.targetKind == "player" %}{{ player.name }} is speaking to {{ p.speakerName }}, who answers {{ player.name }}{% else %}{{ player.name }} is asking {{ p.speakerName }} to speak to {{ p.targetName }}{% endif %}{% if pv %} (right only if the line names {{ p.speakerName }} or plainly answers what {{ p.speakerName }} just said){% endif %}
 {% endfor %}
-[ end criteria ]
+{% if exists("decision_allow_silence") and decision_allow_silence %}none: No one is directly addressed so far as the people able to answer are concerned.
+{% endif %}[ end criteria ]
 [ end question ]
+{% if exists("decision_unaware_pairs") %}[ question direct_address choice ]
+Using `exact_player_words`, does the player clearly speak to one of these exact unaware people? Decide from the words and speech-time evidence independently of your `target` answer. Mere name mentions, references while talking to a companion, quotations, and muttering are not direct address. View or proximity alone is not an address. If the player clearly calls to a role such as guard, [MATCHING SPOKEN ROLE] identifies the listener the game selected using aim, view, and distance in whisper range. A role mentioned in passing never counts as a call. If the line is unclear, meant for an aware person, or meant for nobody, choose none. A clearly addressed person can be marked too far; choosing them here identifies intent and does not make them hear.
+[ criteria ]
+none: None of these exact unaware people is clearly being addressed.
+{% for p in decision_unaware_pairs %}{{ p.key }}: The player clearly speaks directly to {{ p.speakerName }} ({{ p.key }}).
+{% endfor %}[ end criteria ]
+[ end question ]
+{% endif %}

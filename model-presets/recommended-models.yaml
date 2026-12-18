@@ -79,7 +79,7 @@ openrouter:
     - id: deepseek/deepseek-v4-flash
 
   decisions:
-    - id: typesafe/jev-1.13
+    - id: typesafe/jev-1.14
 
 nvidia:
   default:

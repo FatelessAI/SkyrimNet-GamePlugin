@@ -1,0 +1,158 @@
+{# Decision template: Actions v2.0 Stage 1 & Stage 2 Slot Binder and 4-Way Commitment Gate (G2).
+   Renders the scene state, recent conversation history, current exchange, target action rubric,
+   and all question/criterion templates (`_meta_*`). C++ extracts and removes `_meta_*` from `state`
+   and builds packed slot questions + the `commit` 4-way choice question. #}
+{% set _spk_name = "Speaker" %}
+{% if exists("speaker_name") and speaker_name != "" %}{% set _spk_name = speaker_name %}{% else if exists("npc") and existsIn(npc, "name") %}{% set _spk_name = npc.name %}{% endif %}
+{% set _omit_thought = false %}
+{% if exists("omit_internal_thought") and omit_internal_thought %}{% set _omit_thought = true %}{% endif %}
+{% set _act_label = "action" %}
+{% if exists("action_label") and action_label != "" %}{% set _act_label = action_label %}{% endif %}
+
+[ state speaker ]
+{% if exists("speaker_text") and speaker_text != "" %}
+{{ speaker_text }}
+{% else if exists("npc") and existsIn(npc, "UUID") and npc.UUID != 0 %}
+{% set _spk = decnpc(npc.UUID) %}{{ _spk.name }}, {{ _spk.gender }} {{ _spk.race }}.
+{{ render_character_profile("short_inline", npc.UUID) }}
+{% else %}
+{{ _spk_name }}
+{% endif %}
+[ end state ]
+
+[ state location ]
+{% if exists("location_text") and location_text != "" %}
+{{ location_text }}
+{% else if exists("location") and location != "" %}
+{{ location }}
+{% else if exists("npc") and existsIn(npc, "UUID") and npc.UUID != 0 %}
+{{ get_location(npc.UUID) }}
+{% else %}
+Unknown location
+{% endif %}
+[ end state ]
+
+[ state recent_history ]
+{% if exists("recent_history_text") %}
+{% if recent_history_text != "" %}{{ recent_history_text }}{% else %}(no prior dialogue in this scene){% endif %}
+{% else if exists("npc") %}
+{{ render_template("components\\event_history_compact") }}
+{% else %}
+(no prior dialogue in this scene)
+{% endif %}
+[ end state ]
+
+[ state current_exchange ]
+[SPEAKER]: {{ _spk_name }}
+{% if exists("listener_name") and listener_name != "" %}[ADDRESSED LISTENER]: {{ listener_name }}
+{% endif %}{% if exists("line_answered") and line_answered != "" %}[LINE ANSWERED]: {{ line_answered }}
+{% endif %}[SPOKEN REPLY]: {% if exists("spoken_reply") and spoken_reply != "" %}{{ spoken_reply }}{% else %}(silent){% endif %}
+{% if not _omit_thought and exists("internal_thought") and internal_thought != "" %}[INTERNAL THOUGHT (private, subordinate to spoken reply)]: {{ internal_thought }}
+{% endif %}{% if exists("game_action_label") and game_action_label != "" %}[SELECTED GAME ACTION]: {{ game_action_label }}{% if exists("game_action_hint") and game_action_hint != "" %} | {{ game_action_hint }}{% endif %}{% endif %}
+{% if exists("bound_slots_summary") and bound_slots_summary != "" %}
+[BOUND PARAMETERS]: {{ bound_slots_summary }}
+{% endif %}
+[ end state ]
+
+[ state action_description ]
+{% if exists("action_description_text") and action_description_text != "" %}{{ action_description_text }}{% else %}{{ _act_label }}{% endif %}
+[ end state ]
+
+[ state _meta_slot_stated ]
+Bind the `{SLOT}` parameter for {{ _spk_name }}'s `{ACTION}` action (`{SLOT_DESC}`).
+Use `current_exchange` (including `[SPOKEN REPLY]`, `[LINE ANSWERED]`, and `[SELECTED GAME ACTION]`'s hint) together with active context in `recent_history` (ignoring turns prior to time-skip `*...passes...*` / `*...later...*` or `[Now at ...]` location-move boundaries).
+Pick the option explicitly named, pointed out, or unmistakably referred to in the exchange. Do not guess when the exchange leaves `{SLOT}` unspecified.
+[ end state ]
+
+[ state _meta_slot_inferred ]
+Select the best-fitting `{SLOT}` parameter for {{ _spk_name }}'s `{ACTION}` action (`{SLOT_DESC}`) based on `current_exchange`, `action_description`, and the immediate scene in `recent_history` (ignoring turns prior to time-skip or `[Now at ...]` location-move boundaries).
+[ end state ]
+
+[ state _meta_slot_bool ]
+Decide whether `{SLOT}` (`{SLOT_DESC}`) applies to {{ _spk_name }}'s `{ACTION}` action in `current_exchange`.
+[ end state ]
+
+[ state _meta_bool_true ]
+Yes: `{SLOT}` applies in this exchange according to `{SLOT_DESC}`.
+[ end state ]
+
+[ state _meta_bool_false ]
+No: `{SLOT}` does not apply or was not requested in this exchange.
+[ end state ]
+
+[ state _meta_not_stated ]
+Not stated: neither `current_exchange` nor the active scene in `recent_history` specifies or identifies which option applies.
+[ end state ]
+
+[ state _meta_leave_empty ]
+Leave unset: this optional parameter was not specified and does not need a value for this turn.
+[ end state ]
+
+[ state _meta_none_of_these ]
+None of the options in this group matches the target or value specified in the exchange.
+[ end state ]
+
+[ state _meta_other_open ]
+Other spoken value: the exchange clearly names a specific value that is not among the listed options.
+[ end state ]
+
+[ state _meta_many_shard_instructions ]
+Decide whether ANY item in the `{SHARD_ITEMS}` group was selected, requested, or included for `{SLOT}` (`{SLOT_DESC}`) in {{ _spk_name }}'s `{ACTION}` action in `current_exchange` (or active `recent_history`).
+[ end state ]
+
+[ state _meta_many_shard_true ]
+Yes: at least one item in `{SHARD_ITEMS}` is included or targeted for `{SLOT}` in this exchange.
+[ end state ]
+
+[ state _meta_many_shard_false ]
+No: none of the items in `{SHARD_ITEMS}` is included or targeted for `{SLOT}` in this exchange.
+[ end state ]
+
+[ state _meta_many_item_stated ]
+Decide whether `{ITEM}` is selected or included for `{SLOT}` (`{SLOT_DESC}`) in {{ _spk_name }}'s `{ACTION}` action in `current_exchange` (or active `recent_history`).
+Include `{ITEM}` ONLY when `current_exchange` or active `recent_history` names, requests, or clearly refers to `{ITEM}` (including an explicit group request such as "all of those potions" or "full armor set" that unmistakably covers `{ITEM}`).
+[ end state ]
+
+[ state _meta_many_item_inferred ]
+Decide whether `{ITEM}` is selected or included for `{SLOT}` (`{SLOT_DESC}`) in {{ _spk_name }}'s `{ACTION}` action based on `current_exchange`, `action_description`, and active `recent_history`.
+[ end state ]
+
+[ state _meta_many_item_true ]
+Include `{ITEM}` in `{SLOT}` for `{ACTION}` on this turn.
+[ end state ]
+
+[ state _meta_many_item_false ]
+Do not include `{ITEM}` in `{SLOT}` on this turn.
+[ end state ]
+
+[ state _meta_commit_instructions ]
+Judge whether {{ _spk_name }} is genuinely committing to execute `{ACTION}` (`action_description`) RIGHT NOW on this turn in `current_exchange`.
+Read `[SPOKEN REPLY]` in answer to `[LINE ANSWERED]` and active `recent_history` (ignoring turns before `*...passes...*` / `*...later...*` time skips or `[Now at ...]` location moves).{% if not _omit_thought %} If `[INTERNAL THOUGHT]` is present, treat it as subordinate: spoken words govern what happens in the world.{% endif %}
+Distinguish immediate execution from prerequisites, threats, hypotheticals, and refusals:
+- Stating a duration, safety warning, or manner for an action happening right now ("I'll wait here for an hour", "Step back, I'm casting this now", "Fine, take the sword") IS immediate execution (`committed_now`).
+- Standing down from combat, yielding, or sheathing weapons counts as `committed_now` whenever {{ _spk_name }} sincerely agrees to stop fighting; initiating an attack or hostile act counts as `committed_now` ONLY when {{ _spk_name }} is attacking right now rather than issuing a warning or ultimatum.
+[ end state ]
+
+[ state _meta_commit_now ]
+Immediate execution now: {{ _spk_name }} is performing, initiating, or reciprocating `{ACTION}` on this exact turn (including brief spoken compliance like "Right behind you", "Here, take it", physically accepting or returning a gesture the partner just narrated, or stating how long/carefully they are doing it right now).
+[ end state ]
+
+[ state _meta_commit_prereq ]
+Unmet prerequisite or bargain: {{ _spk_name }} makes `{ACTION}` contingent on something that has not happened yet ("Pay me fifty gold first and I'll come", "Ask me again once we reach town", "Show me the coin first").
+[ end state ]
+
+[ state _meta_commit_future ]
+Threat, ultimatum, permission-only fact, hypothetical, or deferred future plan: {{ _spk_name }} warns ("Touch that again and I'll strike"), states general permission without acting ("You're welcome to use the forge anytime"), speaks hypothetically, or defers the action to a later turn ("Let's talk about that tomorrow").
+[ end state ]
+
+[ state _meta_commit_no ]
+Not committed: {{ _spk_name }} refuses, hesitates without acting, changes the subject, recalls a past event, or engages in conversation that does not perform `{ACTION}` now.
+[ end state ]
+
+[ question _template_check choice ]
+Template validation placeholder replaced at runtime by C++ slot and commitment questions.
+[ criteria ]
+committed_now: Immediate execution now
+not_committed: Not committed now
+[ end criteria ]
+[ end question ]

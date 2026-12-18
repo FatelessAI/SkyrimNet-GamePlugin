@@ -159,10 +159,10 @@
     {% endif %}
   {% endif %}
   {% if actor_tags_enabled %}
-    **Dialogue{% if thought_mode %}/thoughts{% endif %}:** {{exampleTag1}} I suppose you're right. / Did you see that? {{exampleTag2}} Incredible!
+    **Dialogue{% if thought_mode %}/thoughts{% endif %} (plain text, never in asterisks):** {{exampleTag1}} I suppose you're right. / Did you see that? {{exampleTag2}} Incredible!
   {% endif %}
   {% if narrator_tags_enabled %}
-    **Narration:** *{{exampleTag3}} {{ decnpc(npc.UUID).name }} turns away.* / *{{exampleTag4}} The room falls silent.*
+    **Narration (physical actions only, in asterisks):** *{{exampleTag3}} {{ decnpc(npc.UUID).name }} turns away.* / *{{exampleTag4}} {{ decnpc(npc.UUID).name }} steps back.*
   {% endif %}
   {% if not actor_tags_enabled and narrator_tags_enabled %}
     Tags only work in *narration*, not dialogue.

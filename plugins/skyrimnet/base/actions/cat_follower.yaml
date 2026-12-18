@@ -1,0 +1,6 @@
+kind: category
+version: 2
+name: cat_follower
+categoryId: follower
+displayName: Follower & Companion
+summary: Follow along, wait at a spot, stop following, or change companion status.
