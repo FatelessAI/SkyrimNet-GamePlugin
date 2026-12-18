@@ -5,6 +5,8 @@
 {% set events = get_recent_events(_event_count, _event_filter) %}{% endif %}
 {% set _npc_is_private_virtual = false %}
 {% if exists("npc") and existsIn(npc, "UUID") %}{% set _npc_is_private_virtual = decnpc(npc.UUID).isVirtualPrivate %}{% endif %}
+{# Speech: what a character says aloud. This is DIALOGUE_EVENTS less gamemaster_dialogue (include/event_constants.h); keep the two in step (tests/EventHistoryTemplatesTest.h checks it). Only speech gets a speaker prefix. Only speech and the character's own npc_thoughts are its own [ assistant ] turn. Anything else, plugin types included, is narration. #}
+{% set _speechTypes = ["dialogue", "dialogue_npc", "dialogue_player", "dialogue_player_stt", "dialogue_player_text", "dialogue_background", "dialogue_player_monologue", "dialogue_player_telepathy", "dialogue_npc_telepathy"] %}
 {# cache_history (the prompts laid out for caching): a sliding window would change the opening of
    the history on every reply and defeat prompt caching, so it starts at an anchor instead, the first
    event whose id reaches the next multiple of a step. The step starts as the largest power of two
@@ -52,7 +54,7 @@
 {% set _openLine = -1 %}{% set _pendingFirst = -1 %}{% set _pendingTime = 0 %}
 {% for event in events %}{% if default(event.id, 0) >= _anchorId and event.type != "spell" and event.type != "hit" and event.type != "combat" %}
 {% set _isGM = event.type == "gamemaster_dialogue" %}
-{% set _isOwn = not _isGM and event.originatingActor == npc.UUID and event.type != "player_thoughts" and event.type != "direct_narration" and event.type != "pickpocket" %}
+{% set _isOwn = event.originatingActor == npc.UUID and ((event.type in _speechTypes) or event.type == "npc_thoughts") %}
 {% set _isThought = _isOwn and event.type == "npc_thoughts" %}{% set _lineOf = 0 %}{% set _waits = false %}{% if _isThought %}{% set _lineOf = default(event.data.line_event, 0) %}{% set _waits = not existsIn(event.data, "line_event") and default(event.data.trigger_context, "") == "inline-during-dialogue" %}{% endif %}
 {% if not (_lineOf > 0 and _lineOf == _openLine) %}
 {% set _absorbs = _isOwn and not _isThought and _pendingFirst >= 0 and event.gameTime - _pendingTime <= _pairWindow %}
@@ -72,7 +74,7 @@
 {% for event in events %}
     {% if default(event.id, 0) >= _anchorId and event.type != "spell" and event.type != "hit" and event.type != "combat" %}
         {% set _isGM = event.type == "gamemaster_dialogue" %}
-        {% set _isOwn = not _isGM and event.originatingActor == npc.UUID and event.type != "player_thoughts" and event.type != "direct_narration" and event.type != "pickpocket" %}
+        {% set _isOwn = event.originatingActor == npc.UUID and ((event.type in _speechTypes) or event.type == "npc_thoughts") %}
         {% set _isThought = _isOwn and event.type == "npc_thoughts" %}{% set _lineOf = 0 %}{% set _waits = false %}{% if _isThought %}{% set _lineOf = default(event.data.line_event, 0) %}{% set _waits = not existsIn(event.data, "line_event") and default(event.data.trigger_context, "") == "inline-during-dialogue" %}{% endif %}
         {% set _joins = _lineOf > 0 and _lineOf == _openLine %}
         {# A move is a line from another building than the line before (location_building, the first part;
@@ -164,12 +166,10 @@
         {% else %}
 [ user ]
 {% if _cacheHere %}[ cache ]{% endif %}
-            {% if locationChanged %}[Location changed to {{ event.location }}] {% endif %}{% if event.type == "direct_narration" or event.type == "pickpocket" %}{% if not default(cache_history, false) %}{{ timeIndicator }}{% endif %}*{{ format_event(event, "verbose") }}*
-            {% else %}
-            {% if event.type == "player_thoughts" %}{{ format_event(event, "verbose") }}
+            {% if locationChanged %}[Location changed to {{ event.location }}] {% endif %}{% if event.type == "player_thoughts" %}{{ format_event(event, "verbose") }}
             {% else if event.type == "npc_thoughts" %}{# Telepathy: an NPC's private thought rendered into a different actor's prompt context (canonical-telepath audience expansion). Mark it as telepathically observed so the LLM doesn't mistake it for spoken dialogue. Use "compact" (renders {{ thoughts }} via the schema), not "raw" — "raw" dumps the JSON data object. #}{{ get_name(event.originatingActor) }} *(thought, telepathically observed)*: {{ format_event(event, "compact") }}
-            {% else %}{% if event.type == "dialogue_background" %}[Background] {% endif %}{% if isValidActor(event.originatingActor) %}{{ get_name(event.originatingActor) }}{% if isValidActor(event.targetActor) %}{% if decnpc(event.targetActor).isVirtualPrivate and not _npc_is_private_virtual %}{% if decnpc(event.originatingActor).isFemale %} (talking to herself){% else %} (talking to himself){% endif %}{% else %} (to {{ get_name(event.targetActor) }}){% endif %}{% endif %}: {% else if event.type == "dialogue_background" and event.data and event.data.speaker != "" %}{{ event.data.speaker }}: {% endif %}{{ format_event(event, "verbose") }}
-            {% endif %}
+            {% else if event.type in _speechTypes %}{% if event.type == "dialogue_background" %}[Background] {% endif %}{% if isValidActor(event.originatingActor) %}{{ get_name(event.originatingActor) }}{% if isValidActor(event.targetActor) %}{% if decnpc(event.targetActor).isVirtualPrivate and not _npc_is_private_virtual %}{% if decnpc(event.originatingActor).isFemale %} (talking to herself){% else %} (talking to himself){% endif %}{% else %} (to {{ get_name(event.targetActor) }}){% endif %}{% endif %}: {% else if event.type == "dialogue_background" and event.data and event.data.speaker != "" %}{{ event.data.speaker }}: {% endif %}{{ format_event(event, "verbose") }}
+            {% else %}{% if not default(cache_history, false) %}{{ timeIndicator }}{% endif %}{% if event.type == "persistent_generic" %}{{ format_event(event, "verbose") }}{% else if event.type == "messagebox" %}*{% if isValidActor(event.originatingActor) %}{{ get_name(event.originatingActor) }} was shown a message{% else %}A message was shown{% endif %}: {{ format_event(event, "verbose") }}*{% else %}*{{ format_event(event, "verbose") }}*{% endif %}
             {% endif %}
 {% if _cacheHere %}[ end cache ]{% endif %}
 [ end user ]
