@@ -1,0 +1,9 @@
+{# A linked virtual identity that has fully taken this body (entity_led): the host's own speech profile is suppressed
+   inside render_character_profile, so the identity's voice prints here, or the host's manner creeps back in. #}
+{% if render_mode == "full" or render_mode == "transform" %}
+{% for _sl in get_linked_identities(npc.UUID) %}{% if _sl.dominance == "entity_led" and _sl.is_virtual %}
+{{ render_character_profile("speech_style", _sl.uuid) }}
+## You are speaking through {{ decnpc(npc.UUID).name }}'s mouth
+The voice profile directly above is YOURS — {{ _sl.name }}'s — and it is the one to speak in. {{ decnpc(npc.UUID).name }}'s own manner is not yours to fall back into; it surfaces only when you deliberately imitate her to pass unnoticed.
+{% endif %}{% endfor %}
+{% endif %}

@@ -12,7 +12,50 @@
     { "id": "min.skyrimnet-prompts-cache-enabled", "below": "2.0.0" }
   ],
   "pins": [
-    "prompts/submodules/user_final_instructions/0750_embedded_actions.prompt",
+    "prompts/submodules/guidelines/0750_embedded_actions.prompt",
     "prompts/submodules/character_bio/0410_equipment.prompt"
+  ],
+  "layout": {
+    "marker": "{# layout: 2 #}",
+    "prompts": [
+      "prompts/dialogue_response.prompt",
+      "prompts/player_dialogue.prompt",
+      "prompts/player_thoughts.prompt",
+      "prompts/npc_thoughts.prompt",
+      "prompts/diary_entry.prompt",
+      "prompts/warmup.prompt"
+    ]
+  },
+  "moved": [
+    { "from": "prompts/submodules/system_head/0010_instructions.prompt",
+      "to":   "prompts/submodules/task/0500_task.prompt" },
+    { "from": "prompts/submodules/system_head/0100_actor_bios.prompt",
+      "to":   "prompts/submodules/scene/0100_actor_bios.prompt" },
+    { "from": "prompts/submodules/system_head/0200_scene_context.prompt",
+      "to":   "prompts/submodules/scene/0200_scene_context.prompt" },
+    { "from": "prompts/submodules/system_head/0250_omnisight.prompt",
+      "to":   "prompts/submodules/scene/0250_omnisight.prompt" },
+    { "from": "prompts/submodules/user_final_instructions/0200_combat_status.prompt",
+      "to":   "prompts/submodules/task/0200_combat_status.prompt" },
+    { "from": "prompts/submodules/user_final_instructions/0500_response_format.prompt",
+      "to":   "prompts/submodules/guidelines/0600_response_format.prompt" },
+    { "from": "prompts/submodules/user_final_instructions/0650_audio_tags.prompt",
+      "to":   "prompts/submodules/guidelines/0650_audio_tags.prompt" },
+    { "from": "prompts/submodules/user_final_instructions/0750_embedded_actions.prompt",
+      "to":   "prompts/submodules/guidelines/0750_embedded_actions.prompt" },
+    { "from": "prompts/submodules/user_final_instructions/0760_spoken_language.prompt",
+      "to":   "prompts/submodules/guidelines/0660_spoken_language.prompt" },
+    { "from": "prompts/submodules/user_final_instructions/0800_direct_narration.prompt",
+      "to":   "prompts/submodules/task/0400_direct_narration.prompt" },
+    { "from": "prompts/submodules/user_final_instructions/0805_merged_events.prompt",
+      "to":   "prompts/submodules/task/0405_merged_events.prompt" },
+    { "from": "prompts/submodules/user_final_instructions/0810_continue_narration.prompt",
+      "to":   "prompts/submodules/task/0410_continue_narration.prompt" }
+  ],
+  "retired": [
+    "prompts/submodules/system_head/0020_format_rules.prompt",
+    "prompts/submodules/system_head/0400_speech_style_bio.prompt",
+    "prompts/submodules/user_final_instructions/0500_response_format.prompt",
+    "prompts/submodules/user_final_instructions/0750_embedded_actions.prompt"
   ]
 }

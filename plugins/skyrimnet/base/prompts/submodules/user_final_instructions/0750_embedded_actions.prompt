@@ -1,1 +1,0 @@
-{# Retained as a pinned empty compatibility stub in Actions v2.0 so legacy user overrides cannot inject retired ACTION: instructions. Dynamic actions render via components/action_menu at the end of dialogue_response.prompt. #}

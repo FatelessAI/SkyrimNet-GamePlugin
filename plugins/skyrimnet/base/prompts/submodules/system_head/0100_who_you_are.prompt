@@ -1,0 +1,4 @@
+{# The part of the speaker's profile that stays the same from turn to turn, then how they speak. What changes (health,
+   place, memories) prints in scene/0100_actor_bios. #}
+{{ render_character_profile("stable", npc.UUID) }}
+{{ render_character_profile("speech_style", npc.UUID) }}

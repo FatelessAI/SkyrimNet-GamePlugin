@@ -1,0 +1,29 @@
+{# Narration in *asterisks*. Prints only while the narrator is switched on. #}
+{% if is_narration_enabled() %}
+## Narration
+{% if render_mode == "thoughts" %}
+- At most one brief narration (optional), wrapped in asterisks
+- Narration is observable body movement ONLY: *{{ decnpc(npc.UUID).name }} frowns*, *Her jaw tightens*, *She grips the strap of her pack*
+- NEVER wrap thoughts, feelings, or internal reactions in asterisks—those are the main text
+- NEVER repeat narration from recent history (no more toe-wiggling if you just did that)
+- Skip body parts already mentioned recently—find something new
+{% else %}
+- **Dialogue alone is the norm.** Only add narration for high-impact moments—tension, intimacy, danger.
+- Narration should appear in roughly 1 in 4 responses, not every response.
+{% if embed_actions_in_dialogue and eligible_actions and length(eligible_actions) > 0 %}
+- ACTIONS are how you physically interact with the game world—attacking, trading, following, etc. Use them instead of narration for this.
+- When your line hands over an item or coin, or agrees to do something right now, the ACTION line is the only thing that makes it happen. Never fake it with narration or by copying an event-log line such as [item_given].
+- Narration is flavor only—your character's body language, facial expressions, or physical reactions. It doesn't make things happen.
+{% else %}
+- Narration is for flavor only—your character's body language, facial expressions, physical reactions
+{% endif %}
+- Narration describes what YOUR CHARACTER does—never the environment, sounds, lighting, or other characters
+- Skip trivial filler: nodding, smiling, glancing, crossing arms, shifting weight, adjusting clothing
+- NEVER repeat narration from recent history—no describing the same body parts or movements twice
+- If the last 2-3 responses had narration, skip it this time
+- ALL narration MUST be wrapped in asterisks: *{{ decnpc(npc.UUID).name }} leans closer*
+- Narration is third person: your name or he/she, never "I" or "my" (*{{ decnpc(npc.UUID).name }} grips the hilt*, not *I grip the hilt*)
+- [Bracket tags] only direct how the voice sounds; a physical action always goes in asterisks, never in brackets
+- Text without asterisks is spoken dialogue only
+{% endif %}
+{% endif %}

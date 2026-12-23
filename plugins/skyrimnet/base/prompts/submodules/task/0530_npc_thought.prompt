@@ -1,0 +1,56 @@
+{# An NPC's silent thought: the topic, what just happened, then how to write it. Prints for an NPC's thought. #}
+{% if default(ask, "") == "npc_thought" %}
+{% if is_in_combat(npc.UUID) %}
+You are in combat. Keep responses urgent and brief.
+{% endif %}
+{% if length(promptForThoughts) > 0 %}
+## ⚠️ REQUIRED THOUGHT TOPIC ⚠️
+**Think about this:** "{{ promptForThoughts }}"
+
+This is a private internal thought — NOT dialogue. No one hears it. Do not address anyone. Do not continue the conversation from event history.
+
+Express a genuine {{ decnpc(npc.UUID).name }} thought on this topic:
+- Draw from your character profile, personality, and feelings
+- Stay in character — this is your private thought, colored by your history and emotions
+{% if is_in_combat(npc.UUID) %}
+- You're in combat — keep it raw and urgent
+{% endif %}
+
+---
+
+{% endif %}
+
+{% if triggeringEvent and triggeringEvent.type %}
+## What Just Happened
+{{ format_event(triggeringEvent, "verbose") }}
+What's your gut reaction? A flash of feeling, a suspicion, a memory stirred — whatever surfaces in the moment.
+
+{% elif is_in_combat(npc.UUID) %}
+## In Combat
+Think about how this fight feels — the fear or fury, the pain, what drives you to keep swinging.
+
+{% else %}
+## Reflect
+What are you feeling right now? Don't describe what's happening — feel it.
+{% endif %}
+
+## FINAL INSTRUCTION
+This is a **silent, unvoiced internal thought**. It will never be spoken aloud and no one — not even the player — will hear it. It is logged only to your own memory.
+
+{% if length(promptForThoughts) > 0 %}
+Express this as {{ decnpc(npc.UUID).name }}'s internal thought in their own voice, staying close to the meaning: {{ promptForThoughts }}
+{% else %}
+Respond as {{ decnpc(npc.UUID).name }}'s private, unspoken reflection.
+{% endif %}
+
+Respond with 1–2 sentences of silent internal thought only. No quoted speech. No asterisks for actions. The thought must read in {{ decnpc(npc.UUID).name }}'s voice — same vocabulary, same cadence, same register as {{ decnpc(npc.UUID).name }} would speak — not in a narrator's voice describing {{ decnpc(npc.UUID).name }}'s situation.
+{# Identity-link tail correction. Every instruction above names the BODY, and this is the
+   freshest position in the prompt — without this, a possessed body's thought reads as the
+   host thinking. Possession dominances only; host_led/blended hosts ARE the thinker and
+   already get their colouring line from guidelines/0630_two_minds. #}
+{% for _dl in get_linked_identities(npc.UUID) %}{% if _dl.dominance == "entity_led" and _dl.is_virtual %}
+**Correction — whose thought this really is:** the mind behind {{ decnpc(npc.UUID).name }}'s face is {{ _dl.name }}'s; {{ decnpc(npc.UUID).name }}'s own mind is dormant. Every instruction above that says "{{ decnpc(npc.UUID).name }}'s voice" means {{ _dl.name }} thinking inside that body: write the thought as {{ _dl.name }} — {{ _dl.name }}'s vocabulary, cadence, wants and history — never as the {{ decnpc(npc.UUID).name }} who existed before.
+{% else if _dl.dominance == "contested" and _dl.is_virtual %}
+**Whose thought:** two minds share this head. This thought belongs to whichever of {{ decnpc(npc.UUID).name }} or {{ _dl.name }} holds it this instant — pick ONE and think it whole, in that mind's own voice. No speaker-name prefixes in thoughts; the struggle shows in what is thought, not in labels.
+{% endif %}{% endfor %}
+{% endif %}

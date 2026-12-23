@@ -1,3 +1,4 @@
+{# layout: 2 #}
 {#
   Warmup Template - Pre-renders templates and decorators to populate callback caches
 
@@ -11,15 +12,21 @@
   - All standard context variables set by ContextEngine
 #}
 
-{# === Warm up subcomponents (same as player_thoughts) === #}
-{{ render_subcomponent("system_head", "thoughts", {"stable_split": true}) }}
-{{ render_subcomponent("user_final_instructions", "thoughts") }}
-{{ render_subcomponent("system_head", "transform", {"stable_split": true, "speech_cached": true}) }}
-{{ render_subcomponent("user_final_instructions", "transform") }}
-
-{# === Some safe stuff from the full render that won't cause side effects === #}
-{{ render_subcomponent("guidelines", "thoughts", {"stable_split": true}) }}
-{{ render_subcomponent("guidelines", "transform", {"stable_split": true}) }}
+{# === The folders, with the arguments player_thoughts and player_dialogue give them. A render of system_head or scene is
+   cached under its arguments, so a call that differs warms nothing. The other folders are rendered again each time:
+   here they only warm the decorators they call === #}
+{% set _with = {} %}
+{% set _with.detail = default(detail, "full") %}
+{{ render_subcomponent("system_head", "thoughts", _with) }}
+{{ render_subcomponent("guidelines", "thoughts", _with) }}
+{{ render_subcomponent("scene", "thoughts", update(_with, {"stable_split": true})) }}
+{{ render_subcomponent("user_final_instructions", "thoughts", _with) }}
+{{ render_subcomponent("task", "thoughts", update(_with, {"ask": "player_thought"})) }}
+{{ render_subcomponent("system_head", "transform", _with) }}
+{{ render_subcomponent("guidelines", "transform", _with) }}
+{{ render_subcomponent("scene", "transform", update(_with, {"stable_split": true})) }}
+{{ render_subcomponent("user_final_instructions", "transform", _with) }}
+{{ render_subcomponent("task", "transform", update(_with, {"ask": "player_line"})) }}
 
 {# === Warm up event history template === #}
 {# This template isn't cached, but subsequent calls to format_event and such will be #}
@@ -46,4 +53,3 @@
 {{ render_character_profile("speech_style", nearbyNpc.UUID) }}
 {% endif %}
 {% endfor %}
-

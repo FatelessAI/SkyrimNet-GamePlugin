@@ -1,0 +1,14 @@
+{# What to produce. Prints for a reply and for the player's line; a thought's task is in its own closing file. #}
+{% if default(ask, "") in ["reply", "player_line"] %}
+## Task
+{% if render_mode == "transform" %}
+{% if length(promptForDialogue) > 0 %}
+Rewrite this line in your own voice: "{{ promptForDialogue }}"
+Express the same meaning using your character's vocabulary, mannerisms, and emotional state.
+{% else %}
+Speak naturally as {{ decnpc(npc.UUID).name }} in this moment. React to what's happening around you.
+{% endif %}
+{% else %}
+Respond as {{ decnpc(npc.UUID).name }} in conversation.{% if responseTarget and responseTarget.UUID != 0 %} You are speaking to {% if responseTarget.type == "player" %}{{ player.name }}{% else if responseTarget.type == "npc" %}{{ decnpc(responseTarget.UUID).name }}{% endif %}.{% endif %}
+{% endif %}
+{% endif %}

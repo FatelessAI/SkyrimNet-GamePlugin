@@ -1,0 +1,51 @@
+{# The shape of the answer, said once: the parts switched on for this speaker, in their order, then two whole replies
+   made of them. What each part is for is said in the files after this one. The example action is a placeholder, so the
+   example does not suggest a real one, and nothing here shows a wrong reply: a model copies what it is shown. #}
+# Response Format
+{% if render_mode == "thoughts" %}
+{% if is_narration_enabled() %}
+Write the thought itself, in the first person: one or two short sentences, with at most one narration in *asterisks* and no quotation marks, headers or labels.
+{% else %}
+Write the thought itself, in the first person: one or two short sentences, with no narration, quotation marks, headers or labels.
+{% endif %}
+{% else %}
+{% set _name = decnpc(npc.UUID).name %}
+{% set _narration = is_narration_enabled() %}
+{% set _thought = exists("allow_inline_internal_thoughts") and allow_inline_internal_thoughts %}
+{% set _action = embed_actions_in_dialogue and eligible_actions and length(eligible_actions) > 0 %}
+{# Two minds sharing the mouth open every line with a name (0630_two_minds), so the shape allows it and the examples show it. #}
+{% set _mind = "" %}{% set _otherMind = "" %}
+{% for _dl in get_linked_identities(npc.UUID) %}{% if _dl.dominance == "contested" and _dl.is_virtual %}{% set _mind = _name + ": " %}{% set _otherMind = _dl.name + ": " %}{% endif %}{% endfor %}
+{% set _labels = "no headers or labels." %}{% if _mind != "" %}{% set _labels = "no headers, and no label but the name of the mind speaking." %}{% endif %}
+{% set _speech = "you say aloud. Everything outside a tag is spoken, so write spoken words only: no narration, " + _labels %}
+{% if _narration %}{% set _speech = "you say aloud, with any narration in *asterisks*. Everything else outside a tag is spoken: " + _labels %}{% endif %}
+{% if _thought or _action %}
+Your reply has up to {% if _thought and _action %}three{% else %}two{% endif %} parts, in this order, each starting on a new line:
+1. What {{ _speech }}
+{% if _thought %}
+2. One private thought, in <internal_thought> tags.
+{% endif %}
+{% if _action %}
+{% if _thought %}3{% else %}2{% endif %}. One `ACTION:` line, only when this reply does, starts or agrees to an action.
+{% endif %}
+{% else %}
+Your reply is what {{ _speech }}
+{% endif %}
+{# A speaker with a language or a subtitle translation of their own gets an example in it from 0660_spoken_language; one in
+   plain English would show them the wrong thing. #}
+{% set _ownLanguage = render_mode == "full" and (decnpc(npc.UUID).spokenLanguage or decnpc(npc.UUID).translationLanguage) %}
+{% if (_thought or _action or _narration) and not _ownLanguage %}
+Two replies in that shape:
+{{ _mind }}Fine.{% if _narration %} *{{ _name }} folds the map away.*{% endif %} I'll take you as far as the bridge.
+{% if _thought %}
+<internal_thought>The road past the bridge is watched. If she pays first I can be home before dark.</internal_thought>
+{% endif %}
+{% if _action %}
+ACTION: ActionName
+{% endif %}
+{{ _otherMind }}Not for that price. Ask the Khajiit.
+{% if _thought %}
+<internal_thought>He undercut me last month. Let him have this one.</internal_thought>
+{% endif %}
+{% endif %}
+{% endif %}
