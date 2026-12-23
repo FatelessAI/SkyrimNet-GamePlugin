@@ -33,6 +33,11 @@ Where each kind of text goes:
 | What is going on, and how to handle it: a curse, an event under way, a role the character plays in your quest | `user_final_instructions/` |
 | What to write now | `task/`. Keep it short: it competes with the question the model has to answer. |
 
+`user_final_instructions/` is not the end of the prompt, however high your file is numbered: the whole `task/` message
+follows it. A file that must be the last thing the model reads goes in `task/`, numbered above the shipped files (`0800` or
+more). A file that must come just before the shipped task text goes in `task/` too, numbered below `0500` (`0450`, for
+example). Both need a check of `ask`, described below.
+
 Give your file a number no shipped file uses. A file with the same path as a shipped one replaces it, with two exceptions.
 For now SkyrimNet keeps its own version of `guidelines/0750_embedded_actions` and `character_bio/0410_equipment`: a copy in
 a published plugin is not used. The player's own edit is used, and so is a local plugin, so a copy can work while you test
