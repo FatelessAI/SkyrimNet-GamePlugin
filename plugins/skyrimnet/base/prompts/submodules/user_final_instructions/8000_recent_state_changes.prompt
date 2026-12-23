@@ -12,7 +12,9 @@
 
 {# Get equipment state for nudity tracking #}
 {% set equipment = get_worn_equipment(npc.UUID) %}
-{% set hasCuirass = equipment.body %}
+{# With nothing worn on the body it is null, not false: the tracker below compares it with what it stored last time #}
+{% set hasCuirass = null %}
+{% if existsIn(equipment, "body") %}{% set hasCuirass = equipment.body %}{% endif %}
 {% if hasCuirass %}
 {% set cuirassName = equipment.body.name %}
 {% else %}

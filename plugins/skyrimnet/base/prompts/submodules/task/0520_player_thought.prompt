@@ -1,7 +1,7 @@
 {# The player's silent thought: the line to choose from the dialogue menu, the topic, the book just read, the fight, the
    event, or what was just said, then how to write it. Prints for the player's thought. #}
 {% if default(ask, "") == "player_thought" %}
-{% if dialogue_options and length(dialogue_options) > 0 %}
+{% if exists("dialogue_options") and dialogue_options and length(dialogue_options) > 0 %}
 ## ⚠️ DIALOGUE CHOICE MODE ⚠️
 You're mid-conversation with {% if dialogueSpeaker and dialogueSpeaker.name and length(dialogueSpeaker.name) > 0 %}**{{ dialogueSpeaker.name }}**{% else %}the person in front of you{% endif %}. Your mouth is about to open. The game has handed you a fixed shortlist of things you could say. Pick one — but actually *deliberate* first. Don't just defend the pick.
 
@@ -49,7 +49,7 @@ Express a genuine {{ decnpc(npc.UUID).name }} thought on this topic:
 ---
 
 {% endif %}
-{% if dialogue_options and length(dialogue_options) > 0 %}
+{% if exists("dialogue_options") and dialogue_options and length(dialogue_options) > 0 %}
 ## REMINDER: Choose Your Reply
 You are picking ONE of the listed lines above to say to {% if dialogueSpeaker and dialogueSpeaker.name and length(dialogueSpeaker.name) > 0 %}{{ dialogueSpeaker.name }}{% else %}the person in front of you{% endif %}. Your reasoning is the silent thought that justifies the pick — feel the moment, but stay focused on the choice.
 {% elif length(promptForThoughts) > 0 %}
@@ -115,7 +115,7 @@ This is what is on your mind now, the last of it most of all. Don't reply to it;
 What are you feeling right now? Fear, desire, confusion, determination? Don't describe what's happening—feel it.
 {% endif %}
 
-{% if dialogue_options and length(dialogue_options) > 0 %}
+{% if exists("dialogue_options") and dialogue_options and length(dialogue_options) > 0 %}
 ## FINAL INSTRUCTION
 Pick the line and respond with **exactly one line of valid JSON, nothing else** — no prose, no fenced block, no `<internal_thought>` tags:
 
