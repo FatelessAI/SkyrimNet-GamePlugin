@@ -1,6 +1,6 @@
 {# Who is answering, for a character linked to another identity. Their profile (character_bio/7050) has framed the link
    already, but the prompt names the host many times, and without a word on it here the model falls back to the host. #}
-{% if render_mode == "thoughts" or render_mode == "book" %}
+{% if render_mode == "thoughts" %}
 {# In a thought: shorter than the spoken lines below, because a thought is one or two sentences. #}
 {% for _dl in get_linked_identities(npc.UUID) %}{% if _dl.dominance == "entity_led" and _dl.is_virtual and existsIn(_dl, "host_unaware") and _dl.host_unaware %}
 **The mind thinking behind this face is {{ _dl.name }}'s.** {{ decnpc(npc.UUID).name }}'s own mind is dormant and never knew you came — there is no "us" and no secret shared. This thought is yours alone, in your own voice; her name and face are only the room you think it in.

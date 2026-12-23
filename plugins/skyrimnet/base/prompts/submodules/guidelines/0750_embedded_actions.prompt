@@ -1,4 +1,4 @@
-{% if embed_actions_in_dialogue and eligible_actions and length(eligible_actions) > 0 and not (render_mode == "thoughts" or render_mode == "book") %}
+{% if embed_actions_in_dialogue and eligible_actions and length(eligible_actions) > 0 and render_mode != "thoughts" %}
 **Available Actions:**
 {% for action in eligible_actions %}
 - `{{ action.name }}`{% if action.parameterSchema and length(action.parameterSchema) > 0 %} PARAMS: {{ action.parameterSchema }}{% endif %} — {{ action.description }}

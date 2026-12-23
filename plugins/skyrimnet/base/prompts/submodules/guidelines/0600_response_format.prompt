@@ -2,7 +2,7 @@
    made of them. What each part is for is said in the files after this one. The example action is a placeholder, so the
    example does not suggest a real one, and nothing here shows a wrong reply: a model copies what it is shown. #}
 # Response Format
-{% if render_mode == "thoughts" or render_mode == "book" %}
+{% if render_mode == "thoughts" %}
 {% if is_narration_enabled() %}
 Write the thought itself, in the first person: one or two short sentences, with at most one narration in *asterisks* and no quotation marks, headers or labels.
 {% else %}

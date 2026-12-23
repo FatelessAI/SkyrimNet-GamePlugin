@@ -1,10 +1,10 @@
-{# How long the answer is. Prints for every ask. #}
+{# How long the answer is. Prints for every ask. A thought about a book the player has just read may be longer. #}
 {% if default(ask, "") in ["reply", "player_line", "player_thought", "npc_thought"] %}
 ## Length
-{% if render_mode == "thoughts" or render_mode == "book" %}
+{% if render_mode == "thoughts" %}
 {% if is_in_combat(npc.UUID) %}
 Combat: 8-30 words. First sentence 10 words or fewer. Raw, visceral, immediate.
-{% elif render_mode == "book" %}
+{% elif ask == "player_thought" and triggeringEvent and triggeringEvent.type == "book_read" %}
 8-90 words depending on relevance. Brief for mundane books, expand for meaningful content.
 {% else %}
 8-30 words. First sentence 10 words or fewer.

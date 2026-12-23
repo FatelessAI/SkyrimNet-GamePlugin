@@ -2,9 +2,6 @@
 {# A silent thought of the player character. The same six positions as dialogue_response, which says what each one is for. #}
 {% set _with = {} %}
 {% set _with.detail = default(detail, "full") %}
-{# A book has a length and a task of its own; every other folder renders the same for any thought. #}
-{% set _task_mode = "thoughts" %}
-{% if triggeringEvent and triggeringEvent.type == "book_read" %}{% set _task_mode = "book" %}{% endif %}
 [ system ]
 [ cache ]
 {{ render_subcomponent("system_head", "thoughts", _with) }}
@@ -24,5 +21,5 @@
 
 [ user ]
 # Your Thought
-{{ render_subcomponent("task", _task_mode, update(_with, {"ask": "player_thought"})) }}
+{{ render_subcomponent("task", "thoughts", update(_with, {"ask": "player_thought"})) }}
 [ end user ]

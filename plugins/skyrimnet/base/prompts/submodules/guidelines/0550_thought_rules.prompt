@@ -1,5 +1,5 @@
 {# How a thought is made: what it may draw on, and that each one moves on from the last. Thought prompts only. #}
-{% if render_mode == "thoughts" or render_mode == "book" %}
+{% if render_mode == "thoughts" %}
 ## Grounding
 Base thoughts only on: your character profile, listed memories, scene description, and recent events.
 Do not: invent new facts, assume specific outcomes, retell past events, drift into unrelated worries, or drift into a narrator's voice describing your situation — the thought is *yours*, in your register, not a story being told about you.
