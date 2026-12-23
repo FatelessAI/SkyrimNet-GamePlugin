@@ -1,5 +1,11 @@
 {# Who is answering, for a character linked to another identity. Their profile (character_bio/7050) has framed the link
    already, but the prompt names the host many times, and without a word on it here the model falls back to the host. #}
+{# The header prints only with text under it: an empty one would take in the file that follows. #}
+{% set _linked = false %}
+{% for _dl in get_linked_identities(npc.UUID) %}{% if _dl.dominance == "blended" or (_dl.dominance == "contested" and render_mode != "thoughts") or (_dl.is_virtual and _dl.dominance in ["entity_led", "contested", "host_led"]) %}{% set _linked = true %}{% endif %}{% endfor %}
+{% if _linked %}
+## Whose voice this is
+{% endif %}
 {% if render_mode == "thoughts" %}
 {# In a thought: shorter than the spoken lines below, because a thought is one or two sentences. #}
 {% for _dl in get_linked_identities(npc.UUID) %}{% if _dl.dominance == "entity_led" and _dl.is_virtual and existsIn(_dl, "host_unaware") and _dl.host_unaware %}
