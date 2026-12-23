@@ -1,5 +1,6 @@
-{# How to write the action line. The actions on offer follow in 0750_embedded_actions. #}
-{% if embed_actions_in_dialogue and eligible_actions and length(eligible_actions) > 0 %}
+{# How to write the action line. The actions on offer follow in 0750_embedded_actions. A thought has
+   no action line, so neither file prints for one. #}
+{% if embed_actions_in_dialogue and eligible_actions and length(eligible_actions) > 0 and not (render_mode == "thoughts" or render_mode == "book") %}
 ## Actions Available
 The {% if exists("allow_inline_internal_thoughts") and allow_inline_internal_thoughts %}third{% else %}second{% endif %} part of your reply is at most one action line, the last line of the reply:
 - `ACTION: ActionName` — action with no parameters
