@@ -2,9 +2,10 @@
    NPC is and how they speak: the two shipped files that open dialogue_response's system message, in the
    same order. When the UniversalTranslator variant shares a model with dialogue, the provider reuses that
    text for both. The files are named instead of rendering the system_head folder: what plugins add there
-   is about the world or the moment, and in a rewrite it changes words of the line. The task, the speech pattern and the rules are static per NPC too, so they
-   follow the cache block inside the system message. What changes between calls (the NPC's current
-   state, the line to transform) comes after the history, in the user message.
+   is about the world or the moment, and in a rewrite it changes words of the line. The task, the speech
+   pattern and the rules are static per NPC too, so they follow the cache block inside the system message.
+   What changes between calls (the NPC's current state, the line to transform) comes after the history, in
+   the user message.
    The history is not given a cache breakpoint here: the transformer passes only the last five
    events, a window that slides on every call. #}
 
