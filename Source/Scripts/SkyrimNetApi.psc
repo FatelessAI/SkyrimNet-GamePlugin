@@ -513,7 +513,8 @@ int function RegisterEventSchema(String eventType, String displayName, String de
                                 String fieldsJson, String formatTemplatesJson, bool isEphemeral, int defaultTTLMs, \
                                 bool shortLivedEnabled = true, bool interrupt = false) Global Native
 
-; Register a custom event schema with its behaviour as one flags object (SkyrimNet public API v18; "directed" v20).
+; Register a custom event schema with its behaviour as one flags object (SkyrimNet public API v18; "directed" v20;
+; "staleOnPlayerSpeech" v21).
 ; The same fields and format templates as RegisterEventSchema. Registering a type of yours again replaces its schema;
 ; a SkyrimNet type ("dialogue", "direct_narration", ...) is refused. Call it before you register events of the type.
 ; - flagsJson: JSON object; every key is optional and keeps the default shown when left out:
@@ -539,10 +540,15 @@ int function RegisterEventSchema(String eventType, String displayName, String de
 ;   directed type can use (no NPC for "speak"; no NPC or player for "think") is handled as an ordinary event of its
 ;   type. Check SkyrimNet's version before relying on "directed" (the C++ PublicGetVersion is 20 or more): an older
 ;   SkyrimNet ignores the key.
+;   "staleOnPlayerSpeech": false  true on a "directed": "speak" type: a line of the type not yet heard when the player
+;                            speaks is dropped, never put back (without it, the line waits and plays after the
+;                            player's turn). On any other type it is ignored (logged), and the type registers. Check
+;                            SkyrimNet's version first (the C++ PublicGetVersion is 21 or more): an older SkyrimNet
+;                            ignores the key.
 ;   Other keys are ignored. Once a row for the type is saved in the Events settings, that row wins for ephemeral,
 ;   shortLived, interrupt and allowReaction, except that a directed type registered "ephemeral": true is never
-;   stored, and one registered "shortLived": false never makes a scene-context entry; audienceStrict and directed
-;   have no row.
+;   stored, and one registered "shortLived": false never makes a scene-context entry; audienceStrict, directed and
+;   staleOnPlayerSpeech have no row.
 ; Returns false (logged) for an empty or SkyrimNet type, JSON that does not parse, a flag of the wrong type, a
 ; "directed" other than "speak" or "think", or audienceStrict with ephemeral.
 ;
