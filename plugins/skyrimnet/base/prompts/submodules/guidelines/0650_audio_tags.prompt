@@ -4,7 +4,7 @@
 {% set thought_mode = render_mode == "thoughts" %}
 {% set has_audio_tags = actor_tags_enabled or narrator_tags_enabled %}
 
-{% if has_audio_tags and (dialogue_mode or thought_mode) and not default(stable_split, false) %}
+{% if has_audio_tags and (dialogue_mode or thought_mode) %}
   {% set tts_engine = get_actor_tts(npc.UUID) %}
   {% set is_freeform_tags = tts_engine == "openai_compatible" and is_audio_tags_enabled(npc.UUID) and not uses_higgs_native_tags(npc.UUID) and length(get_allowed_audio_tags(npc.UUID)) == 0 %}
   {% set useHiggsV3Tags = uses_higgs_native_tags(npc.UUID) %}
@@ -175,4 +175,3 @@
     Use sparingly—1-2 per response max.
   {% endif %}
 {% endif %}
-

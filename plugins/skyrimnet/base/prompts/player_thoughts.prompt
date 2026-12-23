@@ -1,36 +1,28 @@
-{# Ordered for prompt caching, as dialogue_response is: the system message and the event history
-   repeat from one call to the next, so a provider can reuse them; everything that changes turn to
-   turn follows them. The system message opens with the profile dialogue_response sends for the same
-   actor, so the player's dialogue, thoughts and NPC replies share one cached prefix; this task's own
-   guidelines follow it. The three [ cache ] breakpoints (the profile, the guidelines, the history's
-   last event) are ignored by a provider without prompt caching. #}
+{# Ordered for prompt caching, as dialogue_response is. #}
+{% set _with = {} %}
+{% set _with.detail = default(detail, "full") %}
+{# A book has a length and a task of its own; every other folder renders the same for any thought. #}
+{% set _task_mode = "thoughts" %}
+{% if triggeringEvent and triggeringEvent.type == "book_read" %}{% set _task_mode = "book" %}{% endif %}
 [ system ]
 [ cache ]
 You are {{ decnpc(npc.UUID).name }}, a {{ decnpc(npc.UUID).gender }} {{ decnpc(npc.UUID).race }} in Skyrim.
-{{ render_character_profile("stable", npc.UUID) }}
-{{ render_character_profile("speech_style", npc.UUID) }}
+{{ render_subcomponent("system_head", "thoughts", _with) }}
 [ end cache ]
 [ cache ]
-{% if triggeringEvent and triggeringEvent.type == "book_read" %}
-{{ render_subcomponent("guidelines", "book", {"stable_split": true}) }}
-{% else %}
-{{ render_subcomponent("guidelines", "thoughts", {"stable_split": true}) }}
-{% endif %}
-{{ render_template("submodules\\guidelines\\0650_audio_tags", {"render_mode": "thoughts"}) }}
+{{ render_subcomponent("guidelines", "thoughts", _with) }}
 [ end cache ]
 [ end system ]
 
 {{ render_template("components\\event_history", {"cache_history": true}) }}
 
 [ user ]
-{% if triggeringEvent and triggeringEvent.type == "book_read" %}
-{{ render_subcomponent("system_head", "book", {"stable_split": true}) }}
-{% else %}
-{{ render_subcomponent("system_head", "thoughts", {"stable_split": true}) }}
-{% endif %}
-{{ render_subcomponent("scene", "thoughts", {"stable_split": true}) }}
-{{ render_subcomponent("user_final_instructions", "thoughts") }}
-{{ render_subcomponent("task", "thoughts", {"stable_split": true}) }}
+{{ render_subcomponent("scene", "thoughts", update(_with, {"stable_split": true})) }}
+{{ render_subcomponent("user_final_instructions", "thoughts", _with) }}
+[ end user ]
+
+[ user ]
+{{ render_subcomponent("task", _task_mode, update(_with, {"ask": "player_thought"})) }}
 {% if dialogue_options and length(dialogue_options) > 0 %}
 ## ⚠️ DIALOGUE CHOICE MODE ⚠️
 You're mid-conversation with {% if dialogueSpeaker and dialogueSpeaker.name and length(dialogueSpeaker.name) > 0 %}**{{ dialogueSpeaker.name }}**{% else %}the person in front of you{% endif %}. Your mouth is about to open. The game has handed you a fixed shortlist of things you could say. Pick one — but actually *deliberate* first. Don't just defend the pick.

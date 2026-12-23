@@ -1,38 +1,30 @@
 {# Ordered for prompt caching: the system message and the event history repeat from one reply
    to the next, so a provider can reuse them; everything that changes turn to turn follows them.
-   The response format, the voice tags and the action list sit in the cached system message too: they
-   rarely change, and left after the history they kept most of the prompt out of every cache. The actions
-   have their own breakpoint, as they change more often than the rest (about one turn in six), and
-   their names are repeated, uncached, at the very end.
    The [ cache ] breakpoints are ignored by a provider without prompt caching. #}
+{% set _with = {} %}
+{% set _with.detail = default(detail, "full") %}
 [ system ]
 [ cache ]
 You are {{ decnpc(npc.UUID).name }}, a {{ decnpc(npc.UUID).gender }} {{ decnpc(npc.UUID).race }} in Skyrim.
-{{ render_character_profile("stable", npc.UUID) }}
-{{ render_character_profile("speech_style", npc.UUID) }}
+{{ render_subcomponent("system_head", "full", _with) }}
 [ end cache ]
 [ cache ]
-{{ render_subcomponent("guidelines", "full", {"stable_split": true}) }}
-[ end cache ]
-[ cache ]
-{{ render_template("submodules\\user_final_instructions\\0500_response_format", {"render_mode": "full"}) }}
-{{ render_template("submodules\\guidelines\\0650_audio_tags", {"render_mode": "full"}) }}
-[ end cache ]
-[ cache ]
-{{ render_template("submodules\\user_final_instructions\\0750_embedded_actions", {"render_mode": "full"}) }}
+{{ render_subcomponent("guidelines", "full", _with) }}
 [ end cache ]
 [ end system ]
 
 {{ render_template("components\\event_history", {"cache_history": true}) }}
 
 [ user ]
-{{ render_subcomponent("system_head", "full", {"stable_split": true, "speech_cached": true, "task_at_end": true}) }}
-{{ render_subcomponent("scene", "full", {"stable_split": true}) }}
-{{ render_subcomponent("user_final_instructions", "full", {"stable_split": true}) }}
-{{ render_subcomponent("task", "full", {"combat_at_end": true, "task_at_end": true}) }}
+{{ render_subcomponent("scene", "full", update(_with, {"stable_split": true})) }}
+{{ render_subcomponent("user_final_instructions", "full", _with) }}
+[ end user ]
+
+[ user ]
 {% if decnpc(npc.UUID).universalTranslatorSpeechPattern %}
 **Speech Pattern Required:** {{ decnpc(npc.UUID).universalTranslatorSpeechPattern }}
 {% endif %}
+{{ render_subcomponent("task", "full", update(_with, {"ask": "reply"})) }}
 {# The task and the lines said since this NPC last spoke, repeated at the very end.
    Under the cache layout the instructions above follow the history, so the latest line sits
    thousands of tokens back and a smaller model can answer an older one instead. Spoken lines and
@@ -50,9 +42,6 @@ You are {{ decnpc(npc.UUID).name }}, a {{ decnpc(npc.UUID).gender }} {{ decnpc(n
 {% for event in events %}{% if event.originatingActor == npc.UUID and (event.type == "dialogue" or event.type == "dialogue_npc") %}{% set _lastOwnId = default(event.id, 0) %}{% endif %}{% endfor %}
 {% for event in events %}{% if default(event.id, 0) > _lastOwnId and event.originatingActor != npc.UUID and (event.type == "dialogue" or event.type == "dialogue_npc" or event.type == "dialogue_player" or event.type == "dialogue_player_text" or event.type == "dialogue_player_stt" or event.type == "direct_narration" or event.type == "pickpocket" or event.type == "persistent_generic") %}{% set _pending = _pending + 1 %}{% set _lastIsNarration = event.type == "direct_narration" or event.type == "pickpocket" or event.type == "persistent_generic" %}{% if event.type != "direct_narration" and event.type != "pickpocket" and event.type != "persistent_generic" and event.targetActor == npc.UUID %}{% set _toYou = _toYou + 1 %}{% endif %}{% endif %}{% endfor %}
 {% endif %}
-
-{{ render_template("submodules\\task\\0200_combat_status") }}
-{{ render_template("submodules\\task\\0500_task", {"stable_split": true}) }}
 {% if _pending > 0 %}
 Said and done since you last spoke:
 {% set _seen = 0 %}

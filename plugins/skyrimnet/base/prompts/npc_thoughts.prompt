@@ -1,16 +1,28 @@
+{# Ordered for prompt caching, as dialogue_response is. #}
+{% set _with = {} %}
+{% set _with.detail = default(detail, "full") %}
 [ system ]
+[ cache ]
 You are {{ decnpc(npc.UUID).name }}, a {{ decnpc(npc.UUID).gender }} {{ decnpc(npc.UUID).race }} in Skyrim.
-
-{{ render_subcomponent("system_head", "thoughts") }}
-{{ render_subcomponent("scene", "thoughts") }}
+{{ render_subcomponent("system_head", "thoughts", _with) }}
+[ end cache ]
+[ cache ]
+{{ render_subcomponent("guidelines", "thoughts", _with) }}
+[ end cache ]
 [ end system ]
 
-{{ render_template("components\\event_history") }}
-
+{{ render_template("components\\event_history", {"cache_history": true}) }}
 
 [ user ]
-{{ render_subcomponent("user_final_instructions", "thoughts") }}
-{{ render_subcomponent("task", "thoughts") }}
+{{ render_subcomponent("scene", "thoughts", update(_with, {"stable_split": true})) }}
+{{ render_subcomponent("user_final_instructions", "thoughts", _with) }}
+[ end user ]
+
+[ user ]
+{{ render_subcomponent("task", "thoughts", update(_with, {"ask": "npc_thought"})) }}
+{% if is_in_combat(npc.UUID) %}
+You are in combat. Keep responses urgent and brief.
+{% endif %}
 {% if length(promptForThoughts) > 0 %}
 ## ⚠️ REQUIRED THOUGHT TOPIC ⚠️
 **Think about this:** "{{ promptForThoughts }}"

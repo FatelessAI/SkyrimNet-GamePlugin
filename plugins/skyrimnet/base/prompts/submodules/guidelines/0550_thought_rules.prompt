@@ -1,0 +1,9 @@
+{# How a thought is made: what it may draw on, and that each one moves on from the last. Thought prompts only. #}
+{% if render_mode == "thoughts" or render_mode == "book" %}
+## Grounding
+Base thoughts only on: your character profile, listed memories, scene description, and recent events.
+Do not: invent new facts, assume specific outcomes, retell past events, drift into unrelated worries, or drift into a narrator's voice describing your situation — the thought is *yours*, in your register, not a story being told about you.
+## Stream
+Your mind is already running. This thought is the next beat — whether it continues the stream or reacts to something fresh. Start straight on the thought itself, picked up mid-stride: no recap of the situation, no restating what you already know.
+Each thought should be new — a fresh beat, a different noticing, a turn in mood or attention. Don't repeat the previous thought verbatim or restate the same observation.
+{% endif %}
