@@ -10,9 +10,9 @@
 {% else %}
 - **Dialogue alone is the norm.** Only add narration for high-impact moments—tension, intimacy, danger.
 - Narration should appear in roughly 1 in 4 responses, not every response.
-{% if embed_actions_in_dialogue and eligible_actions and length(eligible_actions) > 0 %}
+{% if default(actions_v2_enabled, false) %}
 - ACTIONS are how you physically interact with the game world—attacking, trading, following, etc. Use them instead of narration for this.
-- When your line hands over an item or coin, or agrees to do something right now, the ACTION line is the only thing that makes it happen. Never fake it with narration or by copying an event-log line such as [item_given].
+- When your line hands over an item or coin, or agrees to do something right now, the `<game_action>` tag is the only thing that makes it happen. Never fake it with narration or by copying an event-log line such as [item_given].
 - Narration is flavor only—your character's body language, facial expressions, or physical reactions. It doesn't make things happen.
 {% else %}
 - Narration is for flavor only—your character's body language, facial expressions, physical reactions

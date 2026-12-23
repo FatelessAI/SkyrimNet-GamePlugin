@@ -57,9 +57,9 @@
 {% endif %}
 {% endif %}
 {% if spokenLanguage %}
-- Narration in *asterisks* and ACTION lines stay in the language this conversation is otherwise written in{% if translatedLanguage %}, with no block{% endif %}.
+- Narration in *asterisks* {% if default(actions_v2_enabled, false) %}and the `<game_action>` tag stay{% else %}stays{% endif %} in the language this conversation is otherwise written in{% if translatedLanguage %}, with no block{% endif %}.
 {% else %}
-- Narration in *asterisks* and ACTION lines get no block.
+- Narration in *asterisks* {% if default(actions_v2_enabled, false) %}and the `<game_action>` tag get{% else %}gets{% endif %} no block.
 {% endif %}
 {% if exists("allow_inline_internal_thoughts") and allow_inline_internal_thoughts %}
 {% if spokenLanguage and translatedLanguage %}
