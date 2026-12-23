@@ -105,7 +105,8 @@ Do not ship files into `library/`. A folder there that SkyrimNet did not install
 
 Prompts resolve as before. `prompts/characters/Lydia.prompt` is still Lydia's bio,
 `prompts/submodules/character_bio/0301_mymod.prompt` is still picked up as a submodule, and a
-file at the same path as a shipped one replaces it.
+file at the same path as a shipped one replaces it. Some shipped files have moved to another folder since; see "Files at
+an earlier path" in `prompts-and-decorators.md`.
 
 > **Reference:** See `CONTENT_ROOTS.md` for every content root, the field its filename must equal and the release that reads it.
 
