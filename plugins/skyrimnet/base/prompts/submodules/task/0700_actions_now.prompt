@@ -1,17 +1,12 @@
-{# The last lines of a reply prompt: the actions on offer, or the closing instruction. Prints for a reply. #}
+{# The actions this character can take right now (components/action_menu). Prints for a reply. The menu changes from turn
+   to turn, so it prints here, after everything a provider can reuse; its rules are in guidelines/0700_action_format and
+   the line that closes the message is in 9900_action_tag. actions_v2_enabled is off for a speaker who takes no actions
+   (the player's character, a voice with no body, everyone while Actions are switched off): the reply is plain speech. #}
 {% if default(ask, "") == "reply" %}
-{# With embedded actions the reply prompt ends on the actions this NPC can take now, by name. The full list
-   and its format sit in the cached system message, ahead of the whole history, and with nothing about
-   actions near the end models stopped writing the ACTION line. Repeating what is available at the end
-   is how tool-calling harnesses keep a cached tool list in reach. Uncached, a few tokens per action.
-   For TriggerDialogueLine the name is not enough, as the choice is which line: its quest beats follow,
-   with their codes (components/dialogue_action, at_end).
-   "Respond in character now." stays off when actions are offered: a closing line about speech alone
-   makes models drop the action. #}
-{% if embed_actions_in_dialogue and eligible_actions and length(eligible_actions) > 0 %}
-Actions you can take now: {% for action in eligible_actions %}`{{ action.name }}`{% if not loop.is_last %}, {% endif %}{% endfor %}.
-{% for action in eligible_actions %}{% if action.name == "TriggerDialogueLine" %}{{ render_template("components\\dialogue_action", {"at_end": true}) }}{% endif %}{% endfor %}
-If what you say agrees to, starts or does one of them, end your reply with one `ACTION:` line in the format given earlier. Narrating it does not make it happen; only the ACTION line does. If none fits, write no ACTION line.
+{% if default(actions_v2_enabled, false) %}
+{% if exists("action_menu") and default(action_menu.has_actions, false) %}
+{{ render_template("components\\action_menu") }}
+{% endif %}
 {% else %}
 Respond in character now.
 {% endif %}
