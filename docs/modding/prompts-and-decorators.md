@@ -45,7 +45,10 @@ it and stop working once you publish it.
   ends the sharing.
 - **Number world text below `0100`.** The character's profile starts at `0100`. Text after it reads as part of that profile.
 
-A diary entry prints `system_head/` but not `guidelines/`, so lore kept in `guidelines/` does not reach a diary.
+Two prompts do not follow the pattern. A diary entry prints `system_head/` but not `guidelines/`, so lore kept in
+`guidelines/` does not reach a diary. And the Universal Translator, which rewrites a finished line, renders two files of
+`system_head/` by name, `0010_setting` and `0100_who_you_are`. No other file in the folder reaches rewritten lines, so text
+that must stay out of them, such as notes on a language, belongs in a file of its own and not in a copy of `0010_setting`.
 
 ### Keep changing text out of the first two folders
 
@@ -91,7 +94,7 @@ Not every prompt prints every folder:
 |---|---|---|---|---|---|
 | `dialogue_response`, `player_dialogue`, `player_thoughts`, `npc_thoughts` | yes | yes | yes | yes | yes |
 | `diary_entry` | yes | no | yes | no | no |
-| `transformers/universal_translator` | yes | no | no | no | no |
+| `transformers/universal_translator` | `0010_setting` and `0100_who_you_are` only | no | no | no | no |
 
 ### Headers
 
