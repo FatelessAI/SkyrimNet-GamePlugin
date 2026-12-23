@@ -12,7 +12,7 @@ folder is choosing where your text appears.
 
 | # | Position | What belongs there |
 |---|---|---|
-| 1 | `system_head/` | Who the character is and the world they live in: nothing that changes while you play a scene. |
+| 1 | `system_head/` | The world, and who the character is: nothing that changes while you play a scene. |
 | 2 | `guidelines/` | How to play the character and how to answer: roleplay rules, the reply format, voice tags, actions. |
 | 3 | *event history* | Not a folder. What was said and done, oldest first. |
 | 4 | `scene/` | The present: the character's state right now, who they talk to, the place, who is near. |
@@ -22,15 +22,30 @@ folder is choosing where your text appears.
 `character_bio/` is not a position. It holds the parts of one actor's profile, and prints wherever a prompt asks for a
 profile (see [Character Bio](#character-bio)).
 
-To choose a folder:
+Where each kind of text goes:
 
-- **It is about one actor:** `character_bio/`.
-- **It is a rule that always holds:** `guidelines/`.
-- **It is true at this moment** (a curse, an event under way, a role the character plays in your quest): `user_final_instructions/`.
-- **It must be the last thing the model reads:** `task/`. Keep it short. Everything here competes with the question the
-  model has to answer.
+| Your text | Folder |
+|---|---|
+| World and lore that never changes | `system_head/`, numbered below `0100` |
+| Something about one actor | `character_bio/` |
+| Rules of play that always hold | `guidelines/` |
+| The present: the place, who is near, what the character can see | `scene/` |
+| What is going on, and how to handle it: a curse, an event under way, a role the character plays in your quest | `user_final_instructions/` |
+| What to write now | `task/`. Keep it short: it competes with the question the model has to answer. |
 
-Give your file a number no shipped file uses. A file with the same name as a shipped one replaces it.
+Give your file a number no shipped file uses. A file with the same path as a shipped one replaces it, with two exceptions.
+For now SkyrimNet keeps its own version of `guidelines/0750_embedded_actions` and `character_bio/0410_equipment`: a copy in
+a published plugin is not used. The player's own edit is used, and so is a local plugin, so a copy can work while you test
+it and stop working once you publish it.
+
+### Two rules for `system_head/`
+
+- **Print the same text for every `render_mode`.** A character's replies, spoken lines and thoughts all begin with this
+  folder, and a provider with prompt caching reuses that beginning from one to the next. A file that prints only in replies
+  ends the sharing.
+- **Number world text below `0100`.** The character's profile starts at `0100`. Text after it reads as part of that profile.
+
+A diary entry prints `system_head/` but not `guidelines/`, so lore kept in `guidelines/` does not reach a diary.
 
 ### Keep changing text out of the first two folders
 
@@ -47,16 +62,20 @@ Three variables tell a file where it is being printed.
 
 | `render_mode` | The prompt |
 |---|---|
-| `full` | An NPC's reply. Also `system_head/` and `scene/` in a diary entry, and `system_head/` in the Universal Translator. |
+| `full` | An NPC's reply. Also `system_head/` and `scene/` in a diary entry. |
 | `transform` | A line the player's character says aloud. |
 | `thoughts` | A silent thought, of the player's character or an NPC. |
-| `book` | `task/` only: the player's thought about a book they have just read. |
+
+A thought about a book the player has just read is `thoughts` like any other; the mode `book` is no longer used. To tell it
+apart, check `triggeringEvent and triggeringEvent.type == "book_read"`. Files in `character_bio/` get other modes, described
+under [Character Bio](#character-bio).
 
 **`ask`** is set for the files in `task/` and names the prompt exactly: `reply`, `player_line`, `player_thought` or
 `npc_thought`. A file in `task/` states which of them it prints for:
 
 ```
 {% if default(ask, "") == "reply" %}
+## Mudcrab
 Answer as someone who has just been turned into a mudcrab.
 {% endif %}
 ```
@@ -110,15 +129,21 @@ what the new files already say. The Content Library marks it. Make your change i
 | Old file | Its parts now |
 |---|---|
 | `user_final_instructions/0500_response_format` | `guidelines/0600_response_format` (the shape of a reply), `0610_narration`, `0620_private_thought`, `0630_two_minds`; single lines in `0500_roleplay_guidelines` and `0550_thought_rules` |
-| `user_final_instructions/0750_embedded_actions` | `guidelines/0700_action_format`, `0750_embedded_actions` (the list of actions) |
+| `user_final_instructions/0750_embedded_actions` | `guidelines/0700_action_format`, `0750_embedded_actions` (the list of actions). The list is one of the two files SkyrimNet keeps for itself, so do not ship a copy: put guidance about your actions in a file of its own beside it, such as `guidelines/0760_mymod_actions`. |
 | `system_head/0020_format_rules` | `task/0300_length`, `guidelines/0550_thought_rules` |
 | `system_head/0400_speech_style_bio` | `system_head/0100_who_you_are`, `scene/0400_speaking_through` |
 
 A file of your own, at a path SkyrimNet never shipped, stays where it is.
 
-The variables `speech_cached`, `task_at_end` and `combat_at_end` are gone. `stable_split` is still set where `scene/` is
-rendered, for the profile, and nowhere else. A check such as `{% if not default(stable_split, false) %}` in a file outside
-`scene/` can be removed.
+The variables `speech_cached`, `task_at_end` and `combat_at_end` are gone. Nothing sets them, so a check for one of them can
+be removed. `stable_split` has one job left: it marks the second half of a profile.
+
+- **Keep the check** in a `character_bio/` file that must print in only one of the two halves. Without it, the text prints
+  twice. See [Character Bio](#character-bio).
+- **Remove the check** from any other file. Shipped files in `system_head/` and `user_final_instructions/` used to be
+  rendered twice, and `{% if not default(stable_split, false) %}` kept them from printing the second time. Every file in the
+  five folders is now rendered once. In a file you move to `scene/` the check does harm: `stable_split` is always set there,
+  so the file would never print.
 
 ### If your plugin ships a whole prompt
 
@@ -139,6 +164,46 @@ the Content Library says so:
    there. Do not add the line to an old copy.
 3. Keep rendering `user_final_instructions` in a reply and in both thought prompts. Other plugins rely on it.
 
+### If your plugin ships `character_bio/0010_header`
+
+The path has not changed, so your copy is still used, but the shipped file does more than it did. It now prints the line
+"You are Lydia, a Female Nord in Skyrim.", which the prompts used to print themselves. With an older copy, no prompt says it.
+The header above it is also a top-level one now. Start again from the shipped file, or give your copy this for the `stable`
+half:
+
+```
+{% if render_mode == "stable" %}
+# {{ decnpc(actorUUID).name }}'s Character Profile (THIS IS WHO YOU ARE ROLEPLAYING AS)
+You are {{ decnpc(actorUUID).name }}, a {{ decnpc(actorUUID).gender }} {{ decnpc(actorUUID).race }} in Skyrim.
+{% endif %}
+```
+
+Use `#` as well for the header of the second half (`full` with `stable_split`) and of the person spoken to
+(`dialogue_target`). The other modes keep `##`.
+
+### If your plugin has a prompt of its own
+
+A prompt that rendered `system_head` used to get everything from it: the setting, the rules, the whole profile, the other
+person and the place. The folder now holds the setting and the half of the speaker's profile that does not change. For the
+rest, render these folders, in this order:
+
+```
+[ system ]
+{{ render_subcomponent("system_head", "full") }}
+{{ render_subcomponent("guidelines", "full") }}
+{{ render_subcomponent("scene", "full", {"stable_split": true}) }}
+[ end system ]
+
+[ user ]
+Greet {{ player.name }} in one short sentence.
+[ end user ]
+```
+
+- Pass `stable_split` to `scene`. Without it, the profile prints a second time.
+- `guidelines` now also holds the format of a spoken reply: voice tags, private thoughts, actions. If your prompt asks for
+  anything else, such as a letter or JSON, leave it out and write your own rules, as the diary prompt does.
+- The length and the task are in `task/`, which only answers the four values of `ask`. Write your own.
+
 ## Character Bio
 
 All prompt files in the `character_bio` folder get combined into each characters bio. 
@@ -148,8 +213,21 @@ They are combined in the order they appear in the folder, so having your prompt 
 Since you character bios are always evaluated for a specific npc, you have the npc for which it is evaluate available in the `npc` variable
 
 ```
+{% if render_mode == "full" %}
+## Mudcrab
 {{ decnpc(npc.UUID).name }} has been magically turned into a mudcrab
+{% endif %}
 ```
+
+**Always check `render_mode` here.** The profile of the one who speaks or thinks prints in two halves: what does not change
+goes before the event history, and what does goes after it. Every file in the folder is rendered for both, and for the
+person spoken to, so a file without a check prints several times.
+
+| Your text | Check | Where it prints |
+|---|---|---|
+| Changes during play: a condition, a mood, a curse | `render_mode == "full"` | Second half |
+| Does not change: background, a lasting trait | `render_mode == "stable" or (render_mode == "full" and not default(stable_split, false))` | First half, and once in a prompt that prints the profile in one piece |
+| What others can see of the actor | `render_mode == "dialogue_target"` | The profile of the person spoken to |
 
 ## Decorators
 

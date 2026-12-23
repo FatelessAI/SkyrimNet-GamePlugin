@@ -53,7 +53,7 @@ check and the header rule; read it before choosing a folder.
 | Add instructions for a current situation | `submodules/user_final_instructions/` | Submodule |
 | Change what is asked at the very end | `submodules/task/`, with a check of `ask` | Submodule |
 | Create entirely new feature | Main `prompts/` directory | Main prompt |
-| Add a lasting fact about the world | `submodules/system_head/` | Submodule |
+| Add a lasting fact about the world | `submodules/system_head/`, numbered below `0100` | Submodule |
 
 ### Step 1.4: Explore Existing Prompts
 
