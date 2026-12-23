@@ -16,6 +16,7 @@ You are {{ decnpc(npc.UUID).name }}, a {{ decnpc(npc.UUID).gender }} {{ decnpc(n
 {% else %}
 {{ render_subcomponent("guidelines", "thoughts", {"stable_split": true}) }}
 {% endif %}
+{{ render_template("submodules\\guidelines\\0650_audio_tags", {"render_mode": "thoughts"}) }}
 [ end cache ]
 [ end system ]
 
@@ -27,7 +28,9 @@ You are {{ decnpc(npc.UUID).name }}, a {{ decnpc(npc.UUID).gender }} {{ decnpc(n
 {% else %}
 {{ render_subcomponent("system_head", "thoughts", {"stable_split": true}) }}
 {% endif %}
+{{ render_subcomponent("scene", "thoughts", {"stable_split": true}) }}
 {{ render_subcomponent("user_final_instructions", "thoughts") }}
+{{ render_subcomponent("task", "thoughts", {"stable_split": true}) }}
 {% if dialogue_options and length(dialogue_options) > 0 %}
 ## ⚠️ DIALOGUE CHOICE MODE ⚠️
 You're mid-conversation with {% if dialogueSpeaker and dialogueSpeaker.name and length(dialogueSpeaker.name) > 0 %}**{{ dialogueSpeaker.name }}**{% else %}the person in front of you{% endif %}. Your mouth is about to open. The game has handed you a fixed shortlist of things you could say. Pick one — but actually *deliberate* first. Don't just defend the pick.

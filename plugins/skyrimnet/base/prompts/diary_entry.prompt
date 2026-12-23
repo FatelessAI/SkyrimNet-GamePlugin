@@ -14,6 +14,8 @@
     - Be unflinchingly honest about physical and intimate experiences - this is private writing where nothing is off-limits
 
     {{ render_subcomponent("system_head", "full") }}
+    {{ render_subcomponent("scene", "full") }}
+    {{ render_subcomponent("task", "full", {"combat_at_end": true}) }}
 [ end system ]
 
 [ user ]

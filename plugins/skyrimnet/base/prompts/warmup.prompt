@@ -13,9 +13,13 @@
 
 {# === Warm up subcomponents (same as player_thoughts) === #}
 {{ render_subcomponent("system_head", "thoughts", {"stable_split": true}) }}
+{{ render_subcomponent("scene", "thoughts", {"stable_split": true}) }}
 {{ render_subcomponent("user_final_instructions", "thoughts") }}
+{{ render_subcomponent("task", "thoughts", {"stable_split": true}) }}
 {{ render_subcomponent("system_head", "transform", {"stable_split": true, "speech_cached": true}) }}
+{{ render_subcomponent("scene", "transform", {"stable_split": true}) }}
 {{ render_subcomponent("user_final_instructions", "transform") }}
+{{ render_subcomponent("task", "transform") }}
 
 {# === Some safe stuff from the full render that won't cause side effects === #}
 {{ render_subcomponent("guidelines", "thoughts", {"stable_split": true}) }}

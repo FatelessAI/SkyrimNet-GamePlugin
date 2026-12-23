@@ -2,6 +2,7 @@
 You are {{ decnpc(npc.UUID).name }}, a {{ decnpc(npc.UUID).gender }} {{ decnpc(npc.UUID).race }} in Skyrim.
 
 {{ render_subcomponent("system_head", "thoughts") }}
+{{ render_subcomponent("scene", "thoughts") }}
 [ end system ]
 
 {{ render_template("components\\event_history") }}
@@ -9,6 +10,7 @@ You are {{ decnpc(npc.UUID).name }}, a {{ decnpc(npc.UUID).gender }} {{ decnpc(n
 
 [ user ]
 {{ render_subcomponent("user_final_instructions", "thoughts") }}
+{{ render_subcomponent("task", "thoughts") }}
 {% if length(promptForThoughts) > 0 %}
 ## ⚠️ REQUIRED THOUGHT TOPIC ⚠️
 **Think about this:** "{{ promptForThoughts }}"

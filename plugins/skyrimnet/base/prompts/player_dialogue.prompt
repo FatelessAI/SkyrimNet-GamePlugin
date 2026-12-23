@@ -12,6 +12,7 @@ You are {{ decnpc(npc.UUID).name }}, a {{ decnpc(npc.UUID).gender }} {{ decnpc(n
 [ end cache ]
 [ cache ]
 {{ render_subcomponent("guidelines", "transform", {"stable_split": true}) }}
+{{ render_template("submodules\\guidelines\\0650_audio_tags", {"render_mode": "transform"}) }}
 [ end cache ]
 [ end system ]
 
@@ -22,7 +23,9 @@ You are {{ decnpc(npc.UUID).name }}, a {{ decnpc(npc.UUID).gender }} {{ decnpc(n
 You are reacting to: {{ format_event(triggeringEvent, "recent_events") }}
 {% endif %}
 {{ render_subcomponent("system_head", "transform", {"stable_split": true, "speech_cached": true}) }}
+{{ render_subcomponent("scene", "transform", {"stable_split": true}) }}
 {{ render_subcomponent("user_final_instructions", "transform") }}
+{{ render_subcomponent("task", "transform") }}
 {# The lines said since the player last spoke, repeated at the very end, as dialogue_response does. Under
    the cache layout the state and scene above follow the history, so the latest line sat thousands of
    tokens back and the player's line lost track of whom it answers and what "that" or "him" means.
