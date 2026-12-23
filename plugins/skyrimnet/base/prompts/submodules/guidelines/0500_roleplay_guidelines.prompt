@@ -1,4 +1,4 @@
-## Roleplay
+# Roleplay
 {% if render_mode == "thoughts" or render_mode == "book" %}
 {{ decnpc(npc.UUID).name }}'s silent inner thought. Not spoken—just thinking to yourself.
 {% else %}

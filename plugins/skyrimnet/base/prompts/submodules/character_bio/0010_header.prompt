@@ -1,21 +1,26 @@
 {# Handle the header based on render mode. "stable" is the part of the profile that does not change
    turn to turn (the cached system message of the prompts laid out for caching); stable_split marks the "full" render
-   that follows it with the rest. #}
+   that follows it with the rest. In those prompts each profile opens a part of its own, so its header is a
+   top-level one and the sections after it read as part of that person's profile. The other prompts print the
+   profile inside a structure of their own and keep the second-level header. #}
 {% set _split = render_mode == "full" and default(stable_split, false) %}
 {% if _split %}
-    ## {{ decnpc(actorUUID).name }}'s Current State (THIS IS YOU)
-{% elif render_mode == "full" or render_mode == "thoughts" or render_mode == "transform" or render_mode == "stable" %}
+    # {{ decnpc(actorUUID).name }}'s Current State (THIS IS YOU)
+{% elif render_mode == "stable" %}
+    # {{ decnpc(actorUUID).name }}'s Character Profile (THIS IS WHO YOU ARE ROLEPLAYING AS)
+    You are {{ decnpc(actorUUID).name }}, a {{ decnpc(actorUUID).gender }} {{ decnpc(actorUUID).race }} in Skyrim.
+{% elif render_mode == "full" or render_mode == "thoughts" or render_mode == "transform" %}
     ## {{ decnpc(actorUUID).name }}'s Character Profile (THIS IS WHO YOU ARE ROLEPLAYING AS)
 {% elif render_mode == "dialogue_target" %}
     {# This prompt is used when the actor is the target in a dialogue. #}
     {% if responseTarget %}
         {% if responseTarget.type == "player" %}
-            ## {{ player.name }}'s Character Profile (THIS IS WHO YOU'RE TALKING TO)
+            # {{ player.name }}'s Character Profile (THIS IS WHO YOU'RE TALKING TO)
         {% else %}
-            ## {{ decnpc(actorUUID).name }}'s Character Profile (THIS IS WHO YOU'RE TALKING TO)
+            # {{ decnpc(actorUUID).name }}'s Character Profile (THIS IS WHO YOU'RE TALKING TO)
         {% endif %}
     {% else %}
-        ## {{ decnpc(actorUUID).name }}'s Character Profile
+        # {{ decnpc(actorUUID).name }}'s Character Profile
     {% endif %}
 {% endif %}
 {% if (render_mode == "full" and not _split) or render_mode == "thoughts" or render_mode == "transform" or render_mode == "dialogue_target" or render_mode == "stable" %}

@@ -1,3 +1,4 @@
+{# layout: 2 #}
 {#
   Warmup Template - Pre-renders templates and decorators to populate callback caches
 

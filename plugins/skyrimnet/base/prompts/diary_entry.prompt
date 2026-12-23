@@ -1,3 +1,6 @@
+{# layout: 2 #}
+{# A diary entry. It takes who the character is and the present from the shared folders and brings its own rules, events
+   and task, so guidelines/ and task/ are not rendered. #}
 {% set _with = {} %}
 {% set _with.detail = default(detail, "full") %}
 [ system ]
