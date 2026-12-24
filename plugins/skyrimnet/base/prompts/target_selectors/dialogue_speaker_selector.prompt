@@ -50,16 +50,16 @@ Evaluate candidates using these factors (highest priority first):
 {% if waiting > 1 %}
 The last line was spoken to the player, who already has more than one line to answer. Nobody adds another before the player has spoken: output `0`, unless that last line also spoke to one of the candidates or named them. This comes before the criteria above.
 {% else %}
-The last line was spoken to the player, so normally the player answers next: `0` is the usual choice, whatever that line was. This comes before the criteria above.
+The last line was spoken to the player, and the player answers next. Decide first whether what was just said gives someone else a line of their own. This comes before the criteria above.
 
-One other person may first add a single line of their own:
-- Someone that line also spoke to or named
-- Someone the player asked something they have not answered
-- Someone whose duty plainly calls for it, such as a guard who just saw a crime
-- Someone whose Interjection guidance fits what was said
-- Someone already part of this who has something of their own to add
+It does when:
+- It names them or talks about them
+- It tells them to do something or decides what happens to them
+- It answers or contradicts something they said, or is about something they did or want
+- The player asked them something they have not answered
+- Their duty or their Interjection guidance fits it
 
-They speak for themselves and never answer for the player. Part of this means that in the recent dialogue they speak, are spoken to or take part in what happens{% if tagEngaged %}, or that they are tagged [ENGAGED]{% endif %}. A bystander is not, however dramatic the moment.
+Then choose them, even though the line was for the player: they speak once, for themselves, and never answer for the player. Listening, being nearby and a dramatic moment give no one a line, and neither does a chance to repeat what was said. When no one else has a line of their own, output `0`.
 {% endif %}
 {% else if maySilence %}
 ## When to Choose Silence (0)

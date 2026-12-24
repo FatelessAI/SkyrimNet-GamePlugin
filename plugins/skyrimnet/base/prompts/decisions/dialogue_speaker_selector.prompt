@@ -13,20 +13,20 @@
    compact history component renders it. NPC thoughts stay in it as (npc_thoughts) entries, often after
    the line they came with, so the instructions say what they are.
    The instructions have two forms. When the pick answers a line an NPC spoke to the player
-   (playerTurn), the player normally answers next: `none` is the usual choice, and one other person may
-   add a line of their own first. Every other pick has the ordinary form, one started by a new event
-   right after such a line included: reactions to events do not wait for the player. There, unprompted
-   speech is gated on each candidate's interjection guidance (the bio's interject_summary). Missing
-   guidance, or the bio template's placeholder, prints "none given", with "speaks only when addressed"
+   (playerTurn), the player answers next, and one other person may speak first when what was said gives
+   them a line of their own. The text asks for that reason and does not say how often it occurs. Every
+   other pick has the ordinary form, one started by a new event right after such a line included: reactions
+   to events do not wait for the player. There, unprompted speech is gated on each candidate's
+   interjection guidance (the bio's interject_summary). Missing guidance, or the bio template's placeholder, prints "none given", with "speaks only when addressed"
    where the rules ask for guidance.
    How tightly is dialogue.speakerSelector.strictness (ss.strictness): "chatty" follows the guidance
    loosely and lets companions react to anything around the player; "balanced" (default) gates
    companions on their guidance or on something happening to the player, everyone else on a topical
    fit; "strict" wants a specific match for anyone not addressed and makes silence the default.
    In the player's turn "strict" lets in only someone the line addressed or named, someone who still
-   owes the player an answer, or someone on duty; "balanced" adds anyone whose guidance fits what was
-   said and, because most NPCs have no guidance, anyone already part of the exchange (openLine); "chatty"
-   adds any companion with a reaction to it.
+   owes the player an answer, or someone on duty; "balanced" adds anyone the line talks about,
+   contradicts or decides something for, and anyone whose guidance fits it; missing guidance keeps no one
+   out, because most NPCs have none (openLine). "chatty" adds any companion with a reaction to it.
    What keeps NPCs from taking turns over the player's head is a count, not these reasons: from the
    second line to the player on, or the third in "chatty", only someone that line addressed or named
    comes in (heardEnough). The template counts the lines, so the model does not have to read the count
@@ -110,9 +110,9 @@ The last line was spoken to the player, so it is the player's turn to answer: ch
 Someone else speaks only when that line also spoke to them or named them, when the player asked them something they have not answered, or when their duty plainly calls for it, such as a guard who just saw a crime.
 What was said to the player is no reason for anyone else to speak, however dramatic, and whatever their tags or Interjection guidance.
 {% else %}
-The last line was spoken to the player, so normally the player answers next: `none` is the usual choice, whatever that line was.
-One other person may first add a single line of their own: someone that line also spoke to or named, someone the player asked something they have not answered, someone whose duty plainly calls for it, such as a guard who just saw a crime, someone whose Interjection guidance in `candidates` fits what was said, {% if strictness == "chatty" %}a companion with a reaction to it, {% endif %}or someone already part of this who has something of their own to add. They speak for themselves and never answer for the player.
-Part of this means that in `recent_dialogue` they speak, are spoken to or take part in what happens{% if tagEngaged %}, or that they are tagged [ENGAGED]{% endif %}. A bystander is not, however dramatic the moment.
+The last line was spoken to the player, and the player answers next. Decide first whether what was just said gives someone else a line of their own.
+It does when it names them or talks about them, tells them to do something or decides what happens to them; when it answers or contradicts something they said, or is about something they did or want; when the player asked them something they have not answered; or when their duty or their Interjection guidance in `candidates` fits it{% if strictness == "chatty" %}, or when they are a companion with a reaction to it{% endif %}. Then choose them, even though the line was for the player: they speak once, for themselves, and never answer for the player.
+Listening, being nearby and a dramatic moment give no one a line, and neither does a chance to repeat what was said. When no one else has a line of their own, choose `none`.
 {% endif %}
 Choose a player target only when the line is genuinely for {{ player.name }}.
 {% else %}
@@ -144,7 +144,7 @@ none: No one else speaks: the player already has more than one line to answer.
 {% else if playerTurn and strictness == "strict" %}
 none: No one else speaks: the player was just spoken to and gets room to answer.
 {% else if playerTurn %}
-none: No one else speaks: the player answers next, and no one who may add a line first has something of their own to say.
+none: No one else speaks first: what was just said neither names nor concerns anyone but the player.
 {% else if strictness == "chatty" %}
 none: No one speaks. The conversation pauses or ends here.
 {% else if strictness == "strict" %}
