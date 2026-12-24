@@ -115,7 +115,7 @@ Most text about an action belongs in the action's own file, not in a prompt:
 | What the action is called | `label` in `actions/<name>.yaml`. The menu shows the character this and nothing else. |
 | What the action does, when it is meant and when it is not | `summary` and `description` in the same file. SkyrimNet reads them after the reply, to find the action the character meant. |
 | Something the character has to know before it speaks, on every turn | A file of your own in `guidelines/`, such as `0760_mymod_actions`. |
-| The same, but only on some turns, such as while your action is in the menu | A file of your own in `task/`, numbered `0710` to `9899`. |
+| The same, but only on some turns, such as while your action is in the menu | A file of your own in `task/`, numbered `0800` to `9899`. |
 
 Keep prompt text of this kind short, and write it only when the label is not enough. Text that points at one action makes
 characters use it when they should not.
