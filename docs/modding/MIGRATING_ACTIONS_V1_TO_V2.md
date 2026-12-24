@@ -37,6 +37,12 @@ For mod authors updating existing SkyrimNet `actions/*.yaml` files to Actions v2
 
 ---
 
+## Does Your Plugin Also Ship Prompt Files?
+
+Look through its `prompts/` folder for `embed_actions_in_dialogue`, `eligible_actions`, `parameterSchema`, `TriggerDialogueLine` and `ACTION:`. Text written for the old format contradicts the new one, and a list that prints an action's `description` or `parameterSchema` has nothing left to print. [Text about actions](prompts-and-decorators.md#text-about-actions) says what each of these holds now, what to check instead, and where text about your actions goes.
+
+---
+
 ## Step-by-Step Migration Guide
 
 ### Step 1: Opt Your Plugin In (`manifest.json`)

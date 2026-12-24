@@ -34,14 +34,18 @@ Where each kind of text goes:
 | What to write now | `task/`. Keep it short: it competes with the question the model has to answer. |
 
 `user_final_instructions/` is not the end of the prompt, however high your file is numbered: the whole `task/` message
-follows it. A file that must be the last thing the model reads goes in `task/`, numbered above the shipped files (`0800` or
-more). A file that must come just before the shipped task text goes in `task/` too, numbered below `0500` (`0450`, for
+follows it. A file that must be the last thing the model reads goes in `task/`, numbered above the shipped files (`0800` to
+`9899`). A file that must come just before the shipped task text goes in `task/` too, numbered below `0500` (`0450`, for
 example). Both need a check of `ask`, described below.
+
+One shipped file still follows yours in a reply: `task/9900_action_tag` closes the prompt with the instruction to end the
+reply with its action tag. Leave it last: when the closing text speaks only of dialogue, models leave the action out.
 
 Give your file a number no shipped file uses. A file with the same path as a shipped one replaces it, with two exceptions.
 For now SkyrimNet keeps its own version of `guidelines/0750_embedded_actions` and `character_bio/0410_equipment`: a copy in
 a published plugin is not used. The player's own edit is used, and so is a local plugin, so a copy can work while you test
-it and stop working once you publish it.
+it and stop working once you publish it. The first of the two is empty: it held the list of actions before Actions v2, and
+an old copy would ask for a reply format that is no longer used.
 
 ### Two rules for `system_head/`
 
@@ -93,6 +97,76 @@ For more than one: `{% if default(ask, "") in ["reply", "player_line"] %}`.
 **`detail`** is `full` or `lean`. It is `full` today; `lean` is for a shorter form of a long text. Read it as
 `default(detail, "full")`. You can ignore it.
 
+### Text about actions
+
+While Actions are on, every reply ends with a `<game_action>` tag that names what the character does, or `none` (see
+[ACTIONS_V2_REFERENCE.md](ACTIONS_V2_REFERENCE.md)). Three shipped files say so:
+
+| File | What it prints |
+|---|---|
+| `guidelines/0700_action_format` | The rules of the tag. The same text on every turn. |
+| `task/0700_actions_now` | The menu: the labels of what the character can do right now. |
+| `task/9900_action_tag` | The last line of the prompt: end the reply with the tag. |
+
+Most text about an action belongs in the action's own file, not in a prompt:
+
+| Your text | Where |
+|---|---|
+| What the action is called | `label` in `actions/<name>.yaml`. The menu shows the character this and nothing else. |
+| What the action does, when it is meant and when it is not | `summary` and `description` in the same file. SkyrimNet reads them after the reply, to find the action the character meant. |
+| Something the character has to know before it speaks, on every turn | A file of your own in `guidelines/`, such as `0760_mymod_actions`. |
+| The same, but only on some turns, such as while your action is in the menu | A file of your own in `task/`, numbered `0710` to `9899`. |
+
+Keep prompt text of this kind short, and write it only when the label is not enough. Text that points at one action makes
+characters use it when they should not.
+
+These variables tell a file about actions:
+
+| Variable | What it holds |
+|---|---|
+| `actions_v2_enabled` | `true` in the reply of a character who can act. `false` in the player's own lines and while the player has Actions switched off. |
+| `action_menu` | The menu of this turn: `has_actions`, and `categories`, each with `display_name`, `labels`, `count` and `collapsed`. A collapsed category is shown as a count, without its labels. |
+| `eligible_actions` | The actions in the menu, each with `name`, `label` and `category`. It exists only while `actions_v2_enabled` is `true`, and it can be empty. |
+| `embed_actions_in_dialogue` | The same value as `actions_v2_enabled`. It is kept for older files. |
+
+**In `guidelines/`, read none of these but `actions_v2_enabled`.** `action_menu` and `eligible_actions` change from turn to
+turn, and that folder is ahead of the event history (see
+[Keep changing text out of the first two folders](#keep-changing-text-out-of-the-first-two-folders)). Read them in `task/` or
+`user_final_instructions/`.
+
+A rule that holds on every turn:
+
+```
+{% if default(actions_v2_enabled, false) and render_mode != "thoughts" %}
+## Brewing tea
+A pot takes a while. {{ decnpc(npc.UUID).name }} brews one only for someone who means to stay and drink it.
+{% endif %}
+```
+
+A line for the turns on which your action, here `MyMod_BrewTea`, is in the menu:
+
+```
+{% if default(ask, "") == "reply" and default(actions_v2_enabled, false) %}
+{% for action in eligible_actions %}{% if action.name == "MyMod_BrewTea" %}
+## Tea
+There are leaves left for one more pot.
+{% endif %}{% endfor %}
+{% endif %}
+```
+
+**If your file was written before Actions v2:**
+
+- Replace `embed_actions_in_dialogue and eligible_actions and length(eligible_actions) > 0` with
+  `default(actions_v2_enabled, false)`. In `task/`, add `and action_menu.has_actions` for text that needs at least one action
+  in the menu.
+- Remove any list of actions you print. `description` and `parameterSchema` are gone from `eligible_actions`, and the menu
+  prints the labels.
+- Remove any text about an `ACTION:` line or `PARAMS`. It contradicts the rules of the tag, and the line does nothing.
+- `TriggerDialogueLine` is never in `eligible_actions`. A line of the game's own dialogue that the character can bring about is
+  in the menu as an action with a label of its own, such as `rent a room`.
+
+### Which prompt prints which folder
+
 Not every prompt prints every folder:
 
 | Prompt | `system_head` | `guidelines` | `scene` | `user_final_instructions` | `task` |
@@ -137,7 +211,7 @@ what the new files already say. The Content Library marks it. Make your change i
 | Old file | Its parts now |
 |---|---|
 | `user_final_instructions/0500_response_format` | `guidelines/0600_response_format` (the shape of a reply), `0610_narration`, `0620_private_thought`, `0630_two_minds`; single lines in `0500_roleplay_guidelines` and `0550_thought_rules` |
-| `user_final_instructions/0750_embedded_actions` | `guidelines/0700_action_format`, `0750_embedded_actions` (the list of actions). The list is one of the two files SkyrimNet keeps for itself, so do not ship a copy: put guidance about your actions in a file of its own beside it, such as `guidelines/0760_mymod_actions`. |
+| `user_final_instructions/0750_embedded_actions` | `guidelines/0700_action_format` (how to end a reply with its action), `task/0700_actions_now` (the actions on offer), `task/9900_action_tag` (the last line). `guidelines/0750_embedded_actions` is kept empty. Put guidance about your own actions in a file of its own: see [Text about actions](#text-about-actions). |
 | `system_head/0020_format_rules` | `task/0300_length`, `guidelines/0550_thought_rules` |
 | `system_head/0400_speech_style_bio` | `system_head/0100_who_you_are`, `scene/0400_speaking_through` |
 
@@ -208,8 +282,8 @@ Greet {{ player.name }} in one short sentence.
 ```
 
 - Pass `stable_split` to `scene`. Without it, the profile prints a second time.
-- `guidelines` now also holds the format of a spoken reply: voice tags, private thoughts, actions. If your prompt asks for
-  anything else, such as a letter or JSON, leave it out and write your own rules, as the diary prompt does.
+- `guidelines` now also holds the format of a spoken reply: voice tags, private thoughts, the action tag. If your prompt asks
+  for anything else, such as a letter or JSON, leave it out and write your own rules, as the diary prompt does.
 - The length and the task are in `task/`, which only answers the four values of `ask`. Write your own.
 
 ## Character Bio

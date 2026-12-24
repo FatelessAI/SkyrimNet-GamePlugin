@@ -107,6 +107,7 @@ For Papyrus actions, keep `- type: speaker` and `- type: static` (`value: ...`) 
 5. **Use `currentActor` and `player` in `eligibilityRules` `arguments`:** Never write `npc.UUID` or `actor.UUID` inside `eligibilityRules` `arguments` (`npc.UUID` is for Inja expressions like `choicesFrom: get_nearby_actor_choices(npc.UUID)`).
 6. **Prefer `is_effectively_following` over `is_follower`** when gating temporary `follow along` vs `wait here` actions so waiting followers can be asked to follow again.
 7. **Never change `parameterMapping` order on Papyrus actions** unless the underlying `.psc` + compiled `.pex` function signature was intentionally changed to match.
+8. **Check the plugin's `prompts/` folder too:** `ACTION:` and `PARAMS` text, `TriggerDialogueLine`, and lists that print `action.description` or `action.parameterSchema` belong to v1. Replace them as "Text about actions" in `docs/modding/prompts-and-decorators.md` describes, and never read `action_menu` or `eligible_actions` in a file under `prompts/submodules/guidelines/` or `system_head/`.
 
 ---
 

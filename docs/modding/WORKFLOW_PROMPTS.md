@@ -52,6 +52,7 @@ check and the header rule; read it before choosing a folder.
 | Change how NPCs speak | `submodules/guidelines/` | Submodule |
 | Add instructions for a current situation | `submodules/user_final_instructions/` | Submodule |
 | Change what is asked at the very end | `submodules/task/`, with a check of `ask` | Submodule |
+| Say what an action does or when it is meant | `description` in the action's own file, not a prompt (`WORKFLOW_ACTIONS.md`) | Action |
 | Create entirely new feature | Main `prompts/` directory | Main prompt |
 | Add a lasting fact about the world | `submodules/system_head/`, numbered below `0100` | Submodule |
 
@@ -822,6 +823,8 @@ As a senior member, {{ actor.subjectivePronoun }} carries the weight of leadersh
 | `render_mode` | Submodules | Current render mode |
 | `ask` | `submodules/task/` | The prompt being built: `reply`, `player_line`, `player_thought`, `npc_thought`. Read it as `default(ask, "")` |
 | `detail` | Submodules | `full` or `lean`, the length wanted. Read it as `default(detail, "full")` |
+| `actions_v2_enabled` | NPC replies | Whether this character can act, so that the reply ends with a `<game_action>` tag. Read it as `default(actions_v2_enabled, false)` |
+| `action_menu` / `eligible_actions` | NPC replies, in `submodules/task/` and `submodules/user_final_instructions/` only | The actions in the menu of this turn. See "Text about actions" in `prompts-and-decorators.md` |
 | `location` | All prompts | Player's current location name |
 | `is_indoors` | All prompts | Whether the player is in an interior |
 | `gameTime` / `currentTime` | All prompts | In-game date/time string / real clock time |
@@ -843,7 +846,8 @@ As a senior member, {{ actor.subjectivePronoun }} carries the weight of leadersh
 - [ ] Wrote template with proper conditionals
 - [ ] Handled different render modes if needed
 - [ ] **Did NOT use section markers in submodules**
-- [ ] **Nothing that changes from turn to turn in `system_head/` or `guidelines/`**
+- [ ] **Nothing that changes from turn to turn in `system_head/` or `guidelines/`** (`action_menu` and `eligible_actions` do)
+- [ ] No text about an `ACTION:` line: a reply names its action in a `<game_action>` tag
 - [ ] Headers in submodules are `##` or lower
 - [ ] **Validated with `validate_prompt`**
 - [ ] Reviewed final content with user

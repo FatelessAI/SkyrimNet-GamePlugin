@@ -16,6 +16,8 @@ Actions v2.0 splits that job into three simple steps:
 2. **A Simple `<game_action>` Tag:** The NPC speaks naturally in character and ends its line with `<game_action>give item</game_action>`, `<game_action>give gold | 50 septims</game_action>`, or `<game_action>none</game_action>`. The dialogue AI never writes JSON, script names, or item IDs.
 3. **Automatic Follow-Up Check & Detail Picker:** After the NPC finishes speaking, SkyrimNet checks whether the NPC *actually agreed to act right now* (rather than joking, refusing, or saying *"pay me first"*), picks the exact nearby person, inventory item, or number from the conversation, and runs your game function. How sure it must be depends on the action's `risk` (see [Section 2C](#c-safety-confidence--multi-action-fields)).
 
+The text of the menu and of the tag's rules comes from prompt files. If a label is not enough for the character to use your action well, see [Text about actions](prompts-and-decorators.md#text-about-actions) for where to add a line of your own.
+
 ---
 
 ## 1. Plugin `manifest.json` Setting
