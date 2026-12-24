@@ -8,16 +8,22 @@
    the last exchange has no time limit, so an old line would keep the turn with the player. #}
 {% set playerTurn = false %}
 {% if exists("triggeringEvent") and existsIn(triggeringEvent, "type") %}{% if triggeringEvent.type == "dialogue" and triggeringEvent.targetActor == player.UUID and triggeringEvent.originatingActor != player.UUID %}{% set playerTurn = true %}{% endif %}{% endif %}
+{# sideTalk: this pick answers a line an NPC spoke to another NPC. #}
+{% set sideTalk = false %}
+{% if exists("triggeringEvent") and existsIn(triggeringEvent, "type") %}{% if triggeringEvent.type == "dialogue" and triggeringEvent.targetActor != 0 and triggeringEvent.targetActor != player.UUID and triggeringEvent.originatingActor != player.UUID %}{% set sideTalk = true %}{% endif %}{% endif %}
 {# waiting: how many times NPCs have spoken to the player since the player's own last line, the line being answered
    included. One speaker's lines in a row count once, because a thought in the middle of a reply splits it in two
-   entries. A line from more than 30 game minutes ago (1800) no longer waits for an answer. #}
-{% set waiting = 0 %}{% set lastVoice = 0 %}{% set lastToPlayer = false %}
-{% if playerTurn %}{% for e in get_recent_events(get_event_history_count(0), []) %}{% if contains(e.type, "dialogue_player") %}{% set waiting = 0 %}{% set lastVoice = 0 %}{% else if e.type == "dialogue" or e.type == "dialogue_npc" %}
+   entries. A line from more than 30 game minutes ago (1800) no longer waits for an answer.
+   sideTurns: how many times NPCs have spoken to each other since the last of those lines, counted the same way. #}
+{% set waiting = 0 %}{% set sideTurns = 0 %}{% set lastVoice = 0 %}{% set lastToPlayer = false %}
+{% if playerTurn or sideTalk %}{% for e in get_recent_events(get_event_history_count(0), []) %}{% if contains(e.type, "dialogue_player") %}{% set waiting = 0 %}{% set sideTurns = 0 %}{% set lastVoice = 0 %}{% else if e.type == "dialogue" or e.type == "dialogue_npc" %}
 {% set age = gameTimeNumeric - e.gameTime %}{% set toPlayer = (e.targetActor == player.UUID) %}
-{% if age < 1800 %}{% if toPlayer and (e.originatingActor != lastVoice or not lastToPlayer) %}{% set waiting = waiting + 1 %}{% endif %}{% set lastVoice = e.originatingActor %}{% set lastToPlayer = toPlayer %}{% endif %}
+{% if age < 1800 %}{% if e.originatingActor != lastVoice or toPlayer != lastToPlayer %}{% if toPlayer %}{% set waiting = waiting + 1 %}{% set sideTurns = 0 %}{% else if e.targetActor != 0 %}{% set sideTurns = sideTurns + 1 %}{% endif %}{% endif %}{% set lastVoice = e.originatingActor %}{% set lastToPlayer = toPlayer %}{% endif %}
 {% endif %}{% endfor %}{% endif %}
-{# Silence is offered by the roll, and in the player's turn always, unless the player set the chance to 0. #}
-{% set maySilence = random < zerochance or (playerTurn and zerochance > 0) %}
+{% set sideTalkDone = (sideTalk and waiting > 0 and sideTurns > 1) %}
+{# Silence is offered by the roll. In the player's turn, and when NPCs have talked enough beside it, it always is,
+   unless the player set the chance to 0. #}
+{% set maySilence = random < zerochance or ((playerTurn or sideTalkDone) and zerochance > 0) %}
 ## Task
 Select which NPC should speak next, if anyone. Output only: {% if maySilence %}`0` (silence) or {% endif %}`[speaker]>[target]`
 
@@ -54,7 +60,9 @@ They speak for themselves and never answer for the player. What was said is no r
 {% endif %}
 {% else if maySilence %}
 ## When to Choose Silence (0)
-Silence is preferred when uncertain. Not every line needs a reply — conversations should end naturally.{% if tagCompanion %} But don't default to silence when a companion would realistically have something to say. Traveling companions talk; err toward letting them speak when there's even a mild reason to.{% endif %}
+{% if sideTalkDone %}A line to the player still waits for their answer, and the exchange beside it has had its reply: output `0`, even if the last line spoke to someone, unless it asked them a question.
+
+{% endif %}Silence is preferred when uncertain. Not every line needs a reply — conversations should end naturally.{% if tagCompanion %} But don't default to silence when a companion would realistically have something to say. Traveling companions talk; err toward letting them speak when there's even a mild reason to.{% endif %}
 
 Choose silence when:
 {% if lastDialogueTarget.name %}- **Direct question to the player** — {{ lastSpeaker.name }} just spoke to {% if lastDialogueTarget.UUID == player.UUID %}the player{% else %}{{ lastDialogueTarget.name }}{% endif %}. {% if lastDialogueTarget.UUID == player.UUID %}If it was a **direct question or request**, choose silence — the player should answer. However, if it was just a statement, observation, or comment, another companion may react (speaking to each other or to {{ lastSpeaker.name }}, NOT to the player).{% endif %}
