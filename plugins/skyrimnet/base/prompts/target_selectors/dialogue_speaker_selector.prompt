@@ -8,6 +8,14 @@
    the last exchange has no time limit, so an old line would keep the turn with the player. #}
 {% set playerTurn = false %}
 {% if exists("triggeringEvent") and existsIn(triggeringEvent, "type") %}{% if triggeringEvent.type == "dialogue" and triggeringEvent.targetActor == player.UUID and triggeringEvent.originatingActor != player.UUID %}{% set playerTurn = true %}{% endif %}{% endif %}
+{# waiting: how many times NPCs have spoken to the player since the player's own last line, the line being answered
+   included. One speaker's lines in a row count once, because a thought in the middle of a reply splits it in two
+   entries. A line from more than 30 game minutes ago (1800) no longer waits for an answer. #}
+{% set waiting = 0 %}{% set lastVoice = 0 %}{% set lastToPlayer = false %}
+{% if playerTurn %}{% for e in get_recent_events(get_event_history_count(0), []) %}{% if contains(e.type, "dialogue_player") %}{% set waiting = 0 %}{% set lastVoice = 0 %}{% else if e.type == "dialogue" or e.type == "dialogue_npc" %}
+{% set age = gameTimeNumeric - e.gameTime %}{% set toPlayer = (e.targetActor == player.UUID) %}
+{% if age < 1800 %}{% if toPlayer and (e.originatingActor != lastVoice or not lastToPlayer) %}{% set waiting = waiting + 1 %}{% endif %}{% set lastVoice = e.originatingActor %}{% set lastToPlayer = toPlayer %}{% endif %}
+{% endif %}{% endfor %}{% endif %}
 {# Silence is offered by the roll, and in the player's turn always, unless the player set the chance to 0. #}
 {% set maySilence = random < zerochance or (playerTurn and zerochance > 0) %}
 ## Task
@@ -31,14 +39,19 @@ Evaluate candidates using these factors (highest priority first):
 
 {% if maySilence and playerTurn %}
 ## The Player's Turn
-The last line was spoken to the player, so it is the player's turn to answer: output `0` to leave them room. This holds for any line to the player: a question, an order, a taunt, a threat or a remark. It comes before the criteria above.
+{% if waiting > 1 %}
+The last line was spoken to the player, who already has more than one line to answer. Nobody adds another before the player has spoken: output `0`, unless that last line also spoke to one of the candidates or named them. This comes before the criteria above.
+{% else %}
+The last line was spoken to the player, so normally the player answers next: `0` is the usual choice, whether that line was a question, an order, a taunt, a threat or a remark. This comes before the criteria above.
 
-Someone else speaks only when:
-- That line also spoke to them or named them
-- The player asked them something they have not answered
-- Their duty plainly calls for it, such as a guard who just saw a crime
+One other person may first add a single line of their own:
+- Someone that line also spoke to or named
+- Someone the player asked something they have not answered
+- Someone whose duty plainly calls for it, such as a guard who just saw a crime
+- Someone whose Interjection guidance fits what was said
 
-What was said to the player is no reason for anyone else to speak, however dramatic, and whatever their tags or Interjection guidance.
+They speak for themselves and never answer for the player. What was said is no reason for anyone else to speak, however dramatic, and whatever their tags.
+{% endif %}
 {% else if maySilence %}
 ## When to Choose Silence (0)
 Silence is preferred when uncertain. Not every line needs a reply — conversations should end naturally.{% if tagCompanion %} But don't default to silence when a companion would realistically have something to say. Traveling companions talk; err toward letting them speak when there's even a mild reason to.{% endif %}
