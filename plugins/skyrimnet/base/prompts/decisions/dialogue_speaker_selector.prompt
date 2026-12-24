@@ -17,18 +17,21 @@
    add a line of their own first. Every other pick has the ordinary form, one started by a new event
    right after such a line included: reactions to events do not wait for the player. There, unprompted
    speech is gated on each candidate's interjection guidance (the bio's interject_summary). Missing
-   guidance, or the bio template's placeholder, prints "none given".
+   guidance, or the bio template's placeholder, prints "none given", with "speaks only when addressed"
+   where the rules ask for guidance.
    How tightly is dialogue.speakerSelector.strictness (ss.strictness): "chatty" follows the guidance
    loosely and lets companions react to anything around the player; "balanced" (default) gates
    companions on their guidance or on something happening to the player, everyone else on a topical
    fit; "strict" wants a specific match for anyone not addressed and makes silence the default.
    In the player's turn "strict" lets in only someone the line addressed or named, someone who still
    owes the player an answer, or someone on duty; "balanced" adds anyone whose guidance fits what was
-   said; "chatty" adds any companion with a reaction to it.
-   In "balanced" and "strict" nobody adds a second line before the player has spoken: from the second
-   line on (heardEnough) only someone that line addressed or named comes in. The template counts the
-   lines, so the model does not have to read the count from the history. Two NPCs who talk to each other
-   meanwhile get one line and its reply; after that the ordinary form asks for silence (sideTalkDone).
+   said and, because most NPCs have no guidance, anyone already part of the exchange (openLine); "chatty"
+   adds any companion with a reaction to it.
+   What keeps NPCs from taking turns over the player's head is a count, not these reasons: from the
+   second line to the player on, or the third in "chatty", only someone that line addressed or named
+   comes in (heardEnough). The template counts the lines, so the model does not have to read the count
+   from the history. Two NPCs who talk to each other meanwhile get one line and its reply, in "chatty"
+   one line more; after that the ordinary form asks for silence (sideTalkDone).
    The addressed/involved/duty rule and the virtual-NPC lines do not vary with it.
 
    A criterion is one line; profiles and other multi-line decorators belong in the state blocks. #}
@@ -54,8 +57,10 @@
 {% set age = gameTimeNumeric - e.gameTime %}{% set toPlayer = (e.targetActor == player.UUID) %}
 {% if age < 1800 %}{% if e.originatingActor != lastVoice or toPlayer != lastToPlayer %}{% if toPlayer %}{% set waiting = waiting + 1 %}{% set sideTurns = 0 %}{% else if e.targetActor != 0 %}{% set sideTurns = sideTurns + 1 %}{% endif %}{% endif %}{% set lastVoice = e.originatingActor %}{% set lastToPlayer = toPlayer %}{% endif %}
 {% endif %}{% endfor %}{% endif %}
-{% set heardEnough = (waiting > 1 and strictness != "chatty") %}
-{% set sideTalkDone = (sideTalk and waiting > 0 and sideTurns > 1 and strictness != "chatty") %}
+{% set allowed = 1 %}{% if strictness == "chatty" %}{% set allowed = 2 %}{% endif %}
+{% set heardEnough = (waiting > allowed) %}
+{% set sideTalkDone = (sideTalk and waiting > 0 and sideTurns > allowed) %}
+{% set openLine = (playerTurn and not heardEnough and strictness != "strict") %}
 
 [ state location ]
 {{ location }}
@@ -86,7 +91,7 @@ No one has spoken yet.
 - {{ render_character_profile("short_inline", c.UUID) }}
 {% set guidance = render_character_profile("interject_inline", c.UUID) %}
 {% set words = guidance %}{% for space in [" ", "\n", "\r", "\t"] %}{% set words = replace(words, space, "") %}{% endfor %}
-{% if words == "" or contains(guidance, "[list conversation triggers") %}{% set guidance = "none given; speaks only when addressed" %}{% if strictness == "chatty" %}{% set guidance = "none given" %}{% endif %}{% endif %}
+{% if words == "" or contains(guidance, "[list conversation triggers") %}{% set guidance = "none given; speaks only when addressed" %}{% if strictness == "chatty" or openLine %}{% set guidance = "none given" %}{% endif %}{% endif %}
 - Interjection: {{ guidance }}
 {% endfor %}
 {% if tagCompanion or tagEngaged or tagInScene %}
@@ -105,9 +110,9 @@ The last line was spoken to the player, so it is the player's turn to answer: ch
 Someone else speaks only when that line also spoke to them or named them, when the player asked them something they have not answered, or when their duty plainly calls for it, such as a guard who just saw a crime.
 What was said to the player is no reason for anyone else to speak, however dramatic, and whatever their tags or Interjection guidance.
 {% else %}
-The last line was spoken to the player, so normally the player answers next: `none` is the usual choice, whether that line was a question, an order, a taunt, a threat or a remark.
-One other person may first add a single line of their own: someone that line also spoke to or named, someone the player asked something they have not answered, someone whose duty plainly calls for it, such as a guard who just saw a crime, or someone whose Interjection guidance in `candidates` fits what was said{% if strictness == "chatty" %}, or a companion with a reaction to it{% endif %}. They speak for themselves and never answer for the player.
-What was said is no reason for anyone else to speak, however dramatic{% if strictness != "chatty" %}, and whatever their tags{% endif %}.
+The last line was spoken to the player, so normally the player answers next: `none` is the usual choice, whatever that line was.
+One other person may first add a single line of their own: someone that line also spoke to or named, someone the player asked something they have not answered, someone whose duty plainly calls for it, such as a guard who just saw a crime, someone whose Interjection guidance in `candidates` fits what was said, {% if strictness == "chatty" %}a companion with a reaction to it, {% endif %}or someone already part of this who has something of their own to add. They speak for themselves and never answer for the player.
+Part of this means that in `recent_dialogue` they speak, are spoken to or take part in what happens{% if tagEngaged %}, or that they are tagged [ENGAGED]{% endif %}. A bystander is not, however dramatic the moment.
 {% endif %}
 Choose a player target only when the line is genuinely for {{ player.name }}.
 {% else %}
@@ -139,7 +144,7 @@ none: No one else speaks: the player already has more than one line to answer.
 {% else if playerTurn and strictness == "strict" %}
 none: No one else speaks: the player was just spoken to and gets room to answer.
 {% else if playerTurn %}
-none: No one else speaks: the player answers next, and no one has a line of their own that fits first.
+none: No one else speaks: the player answers next, and no one who may add a line first has something of their own to say.
 {% else if strictness == "chatty" %}
 none: No one speaks. The conversation pauses or ends here.
 {% else if strictness == "strict" %}

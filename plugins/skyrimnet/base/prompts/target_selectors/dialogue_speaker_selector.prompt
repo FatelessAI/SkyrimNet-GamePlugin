@@ -24,6 +24,8 @@
 {# Silence is offered by the roll. In the player's turn, and when NPCs have talked enough beside it, it always is,
    unless the player set the chance to 0. #}
 {% set maySilence = random < zerochance or ((playerTurn or sideTalkDone) and zerochance > 0) %}
+{# openLine: the player was spoken to once and one other person may add a line first, with or without guidance. #}
+{% set openLine = (maySilence and playerTurn and waiting < 2) %}
 ## Task
 Select which NPC should speak next, if anyone. Output only: {% if maySilence %}`0` (silence) or {% endif %}`[speaker]>[target]`
 
@@ -48,15 +50,16 @@ Evaluate candidates using these factors (highest priority first):
 {% if waiting > 1 %}
 The last line was spoken to the player, who already has more than one line to answer. Nobody adds another before the player has spoken: output `0`, unless that last line also spoke to one of the candidates or named them. This comes before the criteria above.
 {% else %}
-The last line was spoken to the player, so normally the player answers next: `0` is the usual choice, whether that line was a question, an order, a taunt, a threat or a remark. This comes before the criteria above.
+The last line was spoken to the player, so normally the player answers next: `0` is the usual choice, whatever that line was. This comes before the criteria above.
 
 One other person may first add a single line of their own:
 - Someone that line also spoke to or named
 - Someone the player asked something they have not answered
 - Someone whose duty plainly calls for it, such as a guard who just saw a crime
 - Someone whose Interjection guidance fits what was said
+- Someone already part of this who has something of their own to add
 
-They speak for themselves and never answer for the player. What was said is no reason for anyone else to speak, however dramatic, and whatever their tags.
+They speak for themselves and never answer for the player. Part of this means that in the recent dialogue they speak, are spoken to or take part in what happens{% if tagEngaged %}, or that they are tagged [ENGAGED]{% endif %}. A bystander is not, however dramatic the moment.
 {% endif %}
 {% else if maySilence %}
 ## When to Choose Silence (0)
@@ -116,7 +119,7 @@ Do NOT choose silence when:
 {% set cinfo = decnpc(candidate.UUID) %}
 {% set guidance = render_character_profile("interject_inline", candidate.UUID) %}
 {% set words = guidance %}{% for space in [" ", "\n", "\r", "\t"] %}{% set words = replace(words, space, "") %}{% endfor %}
-{% if words == "" or contains(guidance, "[list conversation triggers") %}{% set guidance = "none given; speaks only when addressed" %}{% endif %}
+{% if words == "" or contains(guidance, "[list conversation triggers") %}{% set guidance = "none given; speaks only when addressed" %}{% if openLine %}{% set guidance = "none given" %}{% endif %}{% endif %}
 {% if cinfo.isVirtual %}
 {{ candidate.id }}. **{{ cinfo.name }}**{% if cinfo.isVirtualPrivate %} (Virtual NPC){% endif %}
    - {{ render_character_profile("short_inline", candidate.UUID) }}
