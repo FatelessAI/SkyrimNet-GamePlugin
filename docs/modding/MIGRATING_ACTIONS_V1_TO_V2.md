@@ -30,6 +30,23 @@ For mod authors updating existing SkyrimNet `actions/*.yaml` files to Actions v2
 
 **Yes.** You do not have to migrate overnight — existing `version: 1` actions keep loading and running automatically. Behind the scenes, SkyrimNet generates a temporary menu label for them and still protects them with the new post-reply check.
 
+The same goes for actions that a script registers with `RegisterAction` or a DLL with `PublicRegisterCPPAction`. Two things to check in any v1 action:
+
+**1. Which parameters are required.** If the reply gives no value for a required parameter, the action does not run, and the NPC gets a private note about what was missing. Any other parameter may stay empty. How you declared the parameter decides:
+
+| Declared in | Required when |
+|---|---|
+| A schema with a text per parameter: `{"target": "actor"}` | Never: this form cannot mark a parameter as required. |
+| A schema with an object per parameter: `{"target": {"type": "actor"}}` | The object has `"required": true` or `"optional": false`. |
+| A JSON Schema: `{"type": "object", "properties": {"target": {"type": "string"}}, "required": ["target"]}` | Its `required` list names the parameter. |
+| `parameterMapping` in a YAML file | The entry has neither `optional: true` nor a `default`. |
+
+The wording of a text or description is not read for this, so writing "optional:" in one changes nothing.
+
+An empty parameter's key is **missing** from the JSON a registered script or DLL receives. Read every parameter with a default, for example `SkyrimNetApi.GetJsonString(paramsJson, "target", "")`.
+
+**2. How strict the check is.** v1 actions are checked at `risk: medium` (`0.60`). A YAML action can set its own `risk` or `minConfidence`, even while it is still `version: 1`. `RegisterAction` and `PublicRegisterCPPAction` cannot: if such an action needs a looser check, or none, ship it as an [action file](ACTIONS_V2_REFERENCE.md#b-what-runs-in-the-game-choose-one-target) and remove the registration, which would replace the file's action of the same name. Read [what each field does](ACTIONS_V2_REFERENCE.md#c-safety-confidence--multi-action-fields) before you turn the check off.
+
 **Why upgrade to v2 anyway?**
 - **No more broken item/spell lookups:** Instead of hoping the AI types an exact item name or hex ID, `choicesFrom: get_actor_inventory_choices(npc.UUID)` shows real carried items and hands the exact `Form` directly to Papyrus.
 - **Much cleaner dialogue prompts:** Your actions fit neatly into the 10 standard categories as compact flat labels, leaving more room and attention for roleplay.
