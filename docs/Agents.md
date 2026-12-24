@@ -35,7 +35,7 @@ Evaluating the context of the current dialogue, this model will determine the ap
 This function analyzes the NPC's mood, determining the emotional state of NPCs based on their dialogue and recent interactions. It analyzes dialogue context, speaker information, and recent events to determine the most appropriate mood for voice modulation and facial expressions.
 
 ### Speaking Turn Evaluation
-This will determine which single Skyrim NPC should speak next, if anyone. This determination is made dynamically but evaluating social interactions, relationships, personalities, and current events. NPCs who have a clear and compelling reason to react, comment, or interject will do so by this models determination. If nobody has a strong reason to speak, the dialogue chain ends.
+This will determine which single Skyrim NPC should speak next, if anyone. This determination is made dynamically but evaluating social interactions, relationships, personalities, and current events. NPCs who have a clear and compelling reason to react, comment, or interject will do so by this models determination. If nobody has a strong reason to speak, the dialogue chain ends. After a line spoken to the player, the turn is the player's: someone else comes in only when they were addressed too, when something was done to them, or, for a companion, when something happened to the player.
 
 ### Memory Search
 Based on the recent events and current context, this generates a search query optimized for semantic similarity and keyword matching. These memories are then used for the context of the default model.
