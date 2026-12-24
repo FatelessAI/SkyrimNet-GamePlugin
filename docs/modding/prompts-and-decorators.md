@@ -103,10 +103,14 @@ Not every prompt prints every folder:
 
 ### Headers
 
-The shipped files print a top-level header (`#`) where a part of the prompt begins: `# Setting`, each actor's profile,
-`# Roleplay`, `# Response Format`, `# The Scene`, `# What Is Happening Now`, and `# Your Reply`, `# Your Line` or
-`# Your Thought`. **In your files, use `##` or lower.** Your text then reads as a section of the part it stands in; a `#`
-would end that part, and everything after your file would seem to belong to you.
+The shipped files print a top-level header (`#`) where a part of the prompt begins: each actor's profile, `# Roleplay`,
+`# Response Format`, `# The Scene`, `# What Is Happening Now`, and `# Your Reply`, `# Your Line` or `# Your Thought`.
+**In your files, use `##` or lower.** Your text then reads as a section of the part it stands in; a `#` would end that part,
+and everything after your file would seem to belong to you.
+
+The first part, `# Setting`, prints only once there is text under it. The shipped `system_head/0010_setting` holds the
+header and nothing else, so a new install does not show it. It appears when the player writes a setting in that file, or
+when a file of yours numbered between `0010` and `0100` adds a section.
 
 Start your file with a header. Text without one reads as the end of the section above it.
 
