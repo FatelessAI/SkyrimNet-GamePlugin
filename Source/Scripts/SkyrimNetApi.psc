@@ -26,6 +26,9 @@ int function RegisterDecorator(String decoratorID, String sourceScript, String f
 ;
 ; - actionName: Will be visible to the LLM. Take care when naming so the llm will call it in the right circumstances.
 ; - parameterSchemaJson: Describes expected parameters, e.g., {"target": "string", "duration": "number"}
+;     Under Actions v2 a parameter of this form may be left empty. To require one, use an object:
+;     {"target": {"type": "actor", "required": true}}, or a JSON Schema with a "required" list.
+;     An empty parameter's key is missing from the JSON your function receives: read each with a default.
 ; - categoryStr: Should be PAPYRUS unless the action should only be visible in a custom category which requires PAPYRUS_CUSTOM instead
 ; - customCategory: Should be the name of a custom sub-category if normal category is PAPYRUS_CUSTOM
 int function RegisterAction(String actionName, String description, \
