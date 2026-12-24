@@ -30,7 +30,7 @@ For mod authors updating existing SkyrimNet `actions/*.yaml` files to Actions v2
 
 **Yes.** You do not have to migrate overnight — existing `version: 1` actions keep loading and running automatically. Behind the scenes, SkyrimNet generates a temporary menu label for them and still protects them with the new post-reply check.
 
-The same goes for actions that a script registers with `RegisterAction` or a DLL with `PublicRegisterCPPAction`. Two things to check in any v1 action:
+The same goes for actions that a script registers with `RegisterAction` or a DLL with `PublicRegisterCPPAction`. Three things to check in any v1 action:
 
 **1. Which parameters are required.** If the reply gives no value for a required parameter, the action does not run, and the NPC gets a private note about what was missing. Any other parameter may stay empty. How you declared the parameter decides:
 
@@ -43,9 +43,23 @@ The same goes for actions that a script registers with `RegisterAction` or a DLL
 
 The wording of a text or description is not read for this, so writing "optional:" in one changes nothing.
 
-An empty parameter's key is **missing** from the JSON a registered script or DLL receives. Read every parameter with a default, for example `SkyrimNetApi.GetJsonString(paramsJson, "target", "")`.
+For an actor or a list of values, an answer like "none" or "nobody" counts as empty. Any other answer that is not in the list and not someone nearby stops the action, even for an optional parameter, and the NPC gets the note.
 
-**2. How strict the check is.** v1 actions are checked at `risk: medium` (`0.60`). A YAML action can set its own `risk` or `minConfidence`, even while it is still `version: 1`. `RegisterAction` and `PublicRegisterCPPAction` cannot: if such an action needs a looser check, or none, ship it as an [action file](ACTIONS_V2_REFERENCE.md#b-what-runs-in-the-game-choose-one-target) and remove the registration, which would replace the file's action of the same name. Read [what each field does](ACTIONS_V2_REFERENCE.md#c-safety-confidence--multi-action-fields) before you turn the check off.
+**2. What a registered script or DLL receives.** An empty parameter's key is **missing** from the JSON. Read every parameter with a default, for example `SkyrimNetApi.GetJsonActor(paramsJson, "target", None)`.
+
+A yes/no nobody mentioned can be missing too if the action also has a text or number parameter, or if no decision model is available. Otherwise it arrives as `false`, even if you marked it as required.
+
+The first word of the declared type decides what a value arrives as. It must be the whole word: `"int: how many"` is a number, but `"intended target"` is text.
+
+| Declared type | What arrives |
+|---|---|
+| `actor` | The actor's UUID, a number. Read it with `GetJsonActor`, or in a DLL with `PublicUUIDToFormID`. `GetJsonString` returns its default. |
+| `bool`, `boolean` | `true` or `false`. |
+| `int`, `integer` | A whole number. A fraction is rounded. |
+| `float`, `number` | The number with its fraction. A whole one arrives as `5`, not `5.0`. Read it with `GetJsonFloat`: `GetJsonInt` returns its default for `2.5`. |
+| Anything else | Text, even when it is a number (`"5"`). So is the value chosen from a list such as `"wave\|bow\|salute"`, also with a number type (`"int: 1\|2\|3"`). |
+
+**3. How strict the check is.** v1 actions are checked at `risk: medium` (`0.60`). A YAML action can set its own `risk` or `minConfidence`, even while it is still `version: 1`. `RegisterAction` and `PublicRegisterCPPAction` cannot: if such an action needs a looser check, or none, ship it as an [action file](ACTIONS_V2_REFERENCE.md#b-what-runs-in-the-game-choose-one-target) and remove the registration, which would replace the file's action of the same name. Read [what each field does](ACTIONS_V2_REFERENCE.md#c-safety-confidence--multi-action-fields) before you turn the check off.
 
 **Why upgrade to v2 anyway?**
 - **No more broken item/spell lookups:** Instead of hoping the AI types an exact item name or hex ID, `choicesFrom: get_actor_inventory_choices(npc.UUID)` shows real carried items and hands the exact `Form` directly to Papyrus.
@@ -228,6 +242,7 @@ Keep your `parameterMapping` entries in the **exact same order** as your Papyrus
     default: false
     description: "True if hurrying or running; false if walking normally."
 ```
+*(Word the flag so that `false` is the normal case: a yes/no nobody mentioned can arrive as `false` even with `default: true`.)*
 
 #### Pattern F: Open Free-Form Text (`String` — letters, custom topics, reasons)
 **Before (v1):**
