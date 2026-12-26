@@ -1,0 +1,6 @@
+kind: category
+version: 2
+name: cat_world
+categoryId: world
+displayName: World & Quests
+summary: Quest steps, doors, containers, campfires, and world interactions.

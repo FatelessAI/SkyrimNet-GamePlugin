@@ -1,0 +1,18 @@
+version: 2
+name: COMPOSEBARDSONG
+label: compose a new song
+summary: "Start writing a brand-new bard song on a chosen topic."
+description: "Start composing a brand-new song. It takes a few minutes, and you perform it when it is finished. Use this only when {{ player.name }} clearly asks you to write or compose something new and you know what it should be about, from what they said or from the conversation so far. If the subject is unclear, ask {{ player.name }} about it in your reply and leave this action for a later turn. Set topic to the subject in a few words."
+category: expression
+risk: normal
+group: bard_song
+exclusive: true
+nativeHandler: BardSinging.ComposeSong
+defaultPriority: 5
+enabled: true
+parameterMapping:
+  - type: dynamic
+    name: topic
+    slot: song topic
+    kind: text
+    description: "What the new song should be about. Never leave this empty; if no subject has been settled, do not use this action."

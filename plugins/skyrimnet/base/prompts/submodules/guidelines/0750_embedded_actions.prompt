@@ -1,0 +1,1 @@
+{# Retained as a pinned empty compatibility stub in Actions v2.0 so legacy user overrides cannot inject the retired action-line instructions. The rules are in 0700_action_format; the actions on offer render in task/0700_actions_now. #}

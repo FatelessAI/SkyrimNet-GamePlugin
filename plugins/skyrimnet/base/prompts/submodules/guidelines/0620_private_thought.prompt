@@ -1,0 +1,7 @@
+{# What the private thought after a spoken reply is for. Prints only while inline thoughts are switched on; a thought
+   prompt writes nothing but the thought and does not need it. #}
+{% if exists("allow_inline_internal_thoughts") and allow_inline_internal_thoughts and render_mode != "thoughts" %}
+{% set _npc = decnpc(npc.UUID) %}
+## Private thought
+One or two short sentences of {{ _npc.name }}'s own reasoning, in {{ _npc.possessiveAdjective }} own voice: what {{ _npc.subjectivePronoun }} makes of this and what {{ _npc.subjectivePronoun }} wants next. It stays in {{ _npc.possessiveAdjective }} world (the people, the place, what just happened). It is kept as {{ _npc.possessiveAdjective }} private memory and is never spoken.
+{% endif %}

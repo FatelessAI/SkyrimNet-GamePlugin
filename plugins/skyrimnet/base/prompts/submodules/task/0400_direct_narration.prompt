@@ -1,0 +1,6 @@
+{# A narration that starts the turn. Prints for every ask. #}
+{% if default(ask, "") in ["reply", "player_line", "player_thought", "npc_thought"] %}
+{% if triggeringEvent and (triggeringEvent.type == "direct_narration" or triggeringEvent.type == "pickpocket") %}{% set _narration = format_event(triggeringEvent, "verbose") %}{# An empty narration only asks its originator to speak: there is nothing to respond to. #}{% if replace(replace(replace(replace(_narration, " ", ""), "\n", ""), "\r", ""), "\t", "") != "" %}
+This event just happened and must be responded to, no matter what: `{{ _narration }}`. This event is completely factual.
+{% endif %}{% endif %}
+{% endif %}

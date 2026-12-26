@@ -10,6 +10,7 @@
 {% set _lastBuilding = "" %}{% set _shownPlace = "" %}
 {% set _speakerLocations = [] %}{# [actor, location of their last line] #}
 {% set lastSignificantTime = 0 %}
+{% set _lastEventTime = 0 %}
 {% set latestGMDialogueTime = 0 %}
 {% for event in events %}{% if event.type == "gamemaster_dialogue" %}{% set latestGMDialogueTime = event.gameTime %}{% endif %}{% endfor %}
 {% set hasShownGMDialogue = false %}
@@ -66,7 +67,7 @@
 - [{{ short_time(event.gameTimeStr) }}] {{ format_event(event, "compact") }}
                 {% set hasShownGMDialogue = true %}
             {% endif %}
-        {% else if event.type == "direct_narration" or event.type == "pickpocket" %}
+        {% else if event.type == "direct_narration" or event.type == "pickpocket" or event.type == "action_refusal" %}
 - {{ timeIndicator }}*{{ format_event(event, "compact") }}*
         {% else %}
 {# Telepathy: an NPC thought rendered into a different actor's prompt context (canonical-telepath audience expansion). Mark so the LLM doesn't read it as spoken dialogue. #}
@@ -76,12 +77,14 @@
 
         {% set lastLocation = event.location %}{% set _lastBuilding = _building %}
         {% if length(_prevSpeaker) > 0 %}{% set _speakerLocations = remove(_speakerLocations, _prevSpeaker) %}{% endif %}{% set _speakerLocations = append(_speakerLocations, append(append([], event.originatingActor), _place)) %}
-        {% if showTimeGap or lastSignificantTime == 0 %}{% if existsIn(event, "gameTimeEnd") and event.gameTimeEnd %}{% set lastSignificantTime = event.gameTimeEnd %}{% else %}{% set lastSignificantTime = event.gameTime %}{% endif %}{% endif %}
+        {% if existsIn(event, "gameTimeEnd") and event.gameTimeEnd %}{% set _evEndTime = event.gameTimeEnd %}{% else %}{% set _evEndTime = event.gameTime %}{% endif %}
+        {% set _lastEventTime = _evEndTime %}
+        {% if showTimeGap or lastSignificantTime == 0 %}{% set lastSignificantTime = _evEndTime %}{% endif %}
     {% endif %}
 {% endfor %}
-{% if lastSignificantTime > 0 %}
+{% if _lastEventTime > 0 %}
     {% if exists("npc") and existsIn(npc, "UUID") %}{% set currentActorLocation = get_location(npc.UUID) %}{% else %}{% set currentActorLocation = location %}{% endif %}
-    {% set timeSinceLastEvent = gameTimeNumeric - lastSignificantTime %}
+    {% set timeSinceLastEvent = gameTimeNumeric - _lastEventTime %}
     {# Moved: the prompted NPC stands in another building than the last line, or elsewhere than at their own
        last line, compared without the distance word (location_place), and only when the place differs from the last
        marker shown. #}

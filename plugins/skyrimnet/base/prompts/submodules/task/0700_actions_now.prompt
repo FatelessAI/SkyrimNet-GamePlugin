@@ -1,0 +1,13 @@
+{# The actions this character can take right now (components/action_menu). Prints for a reply. The menu changes from turn
+   to turn, so it prints here, after everything a provider can reuse; its rules are in guidelines/0700_action_format and
+   the line that closes the message is in 9900_action_tag. actions_v2_enabled is off for a speaker who cannot act, and
+   for everyone while Actions are switched off: the reply is then plain speech. #}
+{% if default(ask, "") == "reply" %}
+{% if default(actions_v2_enabled, false) %}
+{% if exists("action_menu") and default(action_menu.has_actions, false) %}
+{{ render_template("components\\action_menu") }}
+{% endif %}
+{% else %}
+Respond in character now.
+{% endif %}
+{% endif %}

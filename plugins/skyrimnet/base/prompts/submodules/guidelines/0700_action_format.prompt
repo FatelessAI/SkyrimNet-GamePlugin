@@ -1,0 +1,16 @@
+{# How to end a reply with its action tag. Printed from actions_v2_enabled alone, never from what is on offer: this file
+   is ahead of the event history, and text that changes with the menu would keep the history out of a provider's cache.
+   The actions on offer follow in the last message (task/0700_actions_now), and so does the closing instruction
+   (task/9900_action_tag). A thought carries no tag. #}
+{% if default(actions_v2_enabled, false) and render_mode != "thoughts" %}
+## In-game actions (`<game_action>`)
+Always end every reply with one `<game_action>...</game_action>` block at the very end—after your spoken dialogue{% if exists("allow_inline_internal_thoughts") and allow_inline_internal_thoughts %} and after any `<internal_thought>...</internal_thought>` block{% endif %}. When `## What you can do right now` appears at the end of the prompt and this reply actually performs, starts, agrees to, or reciprocates one of those actions **right now** (including accepting or returning a physical gesture the other person just narrated), write `<game_action>label</game_action>` or `<game_action>label | brief specifics</game_action>` (where `label` is an action label or a category name with specifics); when no action is available or none is taken right now, write `<game_action>none</game_action>`.
+- Use `<game_action>none</game_action>` whenever no actions are listed, or whenever you refuse, set a condition first ("pay me first", "when we reach town"), warn, threaten without acting yet, or talk about past/future plans.
+- Say specifics (who, which item, how much coin) naturally in your spoken line when it fits; if saying them out loud would feel stiff, or when naming a category from the list, put them after `|` inside `<game_action>label | specifics</game_action>`. Never invent JSON, FormIDs, or UUIDs.
+- Examples:
+  - Lead the way—I'm right behind you. `<game_action>follow along</game_action>`
+  - Take this healing draught before the bleeding worsens. `<game_action>give item | health potion to player</game_action>`
+  - Here, fifty septims should cover your trouble. `<game_action>economy | give 50 gold to player</game_action>`
+  - Fifty septims? Put the coin in my hand first and it's yours. `<game_action>none</game_action>`
+  - Then steel decides this! `<game_action>attack | bandit chief</game_action>`
+{% endif %}

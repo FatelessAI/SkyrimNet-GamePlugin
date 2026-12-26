@@ -1,0 +1,4 @@
+{# The way of speaking a translation rule gives this character, repeated beside the reply. Prints for a reply. #}
+{% if default(ask, "") == "reply" and decnpc(npc.UUID).universalTranslatorSpeechPattern %}
+**Speech Pattern Required:** {{ decnpc(npc.UUID).universalTranslatorSpeechPattern }}
+{% endif %}

@@ -1,0 +1,12 @@
+{# What an innkeeper charges for a room. The price is read from the game's own dialogue option, which carries the live
+   amount, so none is written here. Prints nothing when that option is not on offer or is not in English. #}
+{% if feature_enabled("quest_actions") %}
+{% if (render_mode == "full" or render_mode == "thoughts" or render_mode == "transform") and not is_player(npc.UUID) and is_action_enabled("TriggerDialogueLine") and exists("responseTarget") and is_player(responseTarget.UUID) %}
+{% set _offers = available_dialogue(npc.UUID, "fireable") %}
+{% for _topic in _offers.nodes %}{% for _option in _topic.children %}{% if contains(_option.label, "rent a room") and contains(_option.label, " gold)") %}
+## Your Room Price
+You charge a set price for a room, the one in this line: "{{ replace(_option.label, player.name + ": ", "") }}"
+That exact amount changes hands when you rent the room out, so name this price and no other. It is not open to haggling.
+{% endif %}{% endfor %}{% endfor %}
+{% endif %}
+{% endif %}

@@ -4,11 +4,33 @@
 {% set tagCompanion = ss.tagCompanion %}
 {% set tagEngaged = ss.tagEngaged %}
 {% set tagInScene = ss.tagInScene %}
+{# playerTurn: this pick answers a line an NPC spoke to the player. Read from the event that started the pick:
+   the last exchange has no time limit, so an old line would keep the turn with the player. #}
+{% set playerTurn = false %}
+{% if exists("triggeringEvent") and existsIn(triggeringEvent, "type") %}{% if triggeringEvent.type == "dialogue" and triggeringEvent.targetActor == player.UUID and triggeringEvent.originatingActor != player.UUID %}{% set playerTurn = true %}{% endif %}{% endif %}
+{# sideTalk: this pick answers a line an NPC spoke to another NPC. #}
+{% set sideTalk = false %}
+{% if exists("triggeringEvent") and existsIn(triggeringEvent, "type") %}{% if triggeringEvent.type == "dialogue" and triggeringEvent.targetActor != 0 and triggeringEvent.targetActor != player.UUID and triggeringEvent.originatingActor != player.UUID %}{% set sideTalk = true %}{% endif %}{% endif %}
+{# waiting: how many times NPCs have spoken to the player since the player's own last line, the line being answered
+   included. One speaker's lines in a row count once, because a thought in the middle of a reply splits it in two
+   entries. A line from more than 30 game minutes ago (1800) no longer waits for an answer.
+   sideTurns: how many times NPCs have spoken to each other since the last of those lines, counted the same way. #}
+{% set waiting = 0 %}{% set sideTurns = 0 %}{% set lastVoice = 0 %}{% set lastToPlayer = false %}
+{% if playerTurn or sideTalk %}{% for e in get_recent_events(get_event_history_count(0), []) %}{% if contains(e.type, "dialogue_player") %}{% set waiting = 0 %}{% set sideTurns = 0 %}{% set lastVoice = 0 %}{% else if e.type == "dialogue" or e.type == "dialogue_npc" %}
+{% set age = gameTimeNumeric - e.gameTime %}{% set toPlayer = (e.targetActor == player.UUID) %}
+{% if age < 1800 %}{% if e.originatingActor != lastVoice or toPlayer != lastToPlayer %}{% if toPlayer %}{% set waiting = waiting + 1 %}{% set sideTurns = 0 %}{% else if e.targetActor != 0 %}{% set sideTurns = sideTurns + 1 %}{% endif %}{% endif %}{% set lastVoice = e.originatingActor %}{% set lastToPlayer = toPlayer %}{% endif %}
+{% endif %}{% endfor %}{% endif %}
+{% set sideTalkDone = (sideTalk and waiting > 0 and sideTurns > 1) %}
+{# Silence is offered by the roll. In the player's turn, and when NPCs have talked enough beside it, it always is,
+   unless the player set the chance to 0. #}
+{% set maySilence = random < zerochance or ((playerTurn or sideTalkDone) and zerochance > 0) %}
+{# openLine: the player was spoken to once and one other person may add a line first, with or without guidance. #}
+{% set openLine = (maySilence and playerTurn and waiting < 2) %}
 ## Task
-Select which NPC should speak next, if anyone. Output only: {% if random < zerochance %}`0` (silence) or {% endif %}`[speaker]>[target]`
+Select which NPC should speak next, if anyone. Output only: {% if maySilence %}`0` (silence) or {% endif %}`[speaker]>[target]`
 
 ## Output Format
-{% if random < zerochance %}- `0` = No one speaks{% endif %}
+{% if maySilence %}- `0` = No one speaks{% endif %}
 - `Lydia>player` = Lydia speaks to player
 - `Ulfric Stormcloak>Galmar Stone-Fist` = Ulfric speaks to Galmar
 
@@ -23,9 +45,27 @@ Evaluate candidates using these factors (highest priority first):
 6. **Witnessed event**: Did they clearly witness something noteworthy that they'd realistically react to?
 7. **Interjection profile**: Does their Interjection guidance indicate they'd speak here?
 
-{% if random < zerochance %}
+{% if maySilence and playerTurn %}
+## The Player's Turn
+{% if waiting > 1 %}
+The last line was spoken to the player, who already has more than one line to answer. Nobody adds another before the player has spoken: output `0`, unless that last line also spoke to one of the candidates or named them. This comes before the criteria above.
+{% else %}
+The last line was spoken to the player, and the player answers next. Decide first whether what was just said gives someone else a line of their own. This comes before the criteria above.
+
+It does when:
+- It names them or talks about them
+- It tells them to do something or decides what happens to them
+- It answers or contradicts something they said, or is about something they did or want
+- The player asked them something they have not answered
+- Their duty or their Interjection guidance fits it
+
+Then choose them, even though the line was for the player: they speak once, for themselves, and never answer for the player. Listening, being nearby and a dramatic moment give no one a line, and neither does a chance to repeat what was said. When no one else has a line of their own, output `0`.
+{% endif %}
+{% else if maySilence %}
 ## When to Choose Silence (0)
-Silence is preferred when uncertain. Not every line needs a reply — conversations should end naturally.{% if tagCompanion %} But don't default to silence when a companion would realistically have something to say. Traveling companions talk; err toward letting them speak when there's even a mild reason to.{% endif %}
+{% if sideTalkDone %}A line to the player still waits for their answer, and the exchange beside it has had its reply: output `0`, even if the last line spoke to someone, unless it asked them a question.
+
+{% endif %}Silence is preferred when uncertain. Not every line needs a reply — conversations should end naturally.{% if tagCompanion %} But don't default to silence when a companion would realistically have something to say. Traveling companions talk; err toward letting them speak when there's even a mild reason to.{% endif %}
 
 Choose silence when:
 {% if lastDialogueTarget.name %}- **Direct question to the player** — {{ lastSpeaker.name }} just spoke to {% if lastDialogueTarget.UUID == player.UUID %}the player{% else %}{{ lastDialogueTarget.name }}{% endif %}. {% if lastDialogueTarget.UUID == player.UUID %}If it was a **direct question or request**, choose silence — the player should answer. However, if it was just a statement, observation, or comment, another companion may react (speaking to each other or to {{ lastSpeaker.name }}, NOT to the player).{% endif %}
@@ -50,8 +90,9 @@ Do NOT choose silence when:
 **Restrictions:**
 - Never select a non-companion NPC just because they're listed — proximity alone is not a reason for bystanders to speak
 - Honor each NPC's Interjection guidance strictly
+- **Thoughts are unspoken** — Nobody heard an `(npc_thoughts)` or `(player_thoughts)` entry in the recent dialogue, and it is not what just happened.
 - Do NOT select {{ lastSpeaker.name }} as speaker (they just spoke — but they CAN be selected as target)
-{% if lastDialogueTarget.name %}- {{ lastSpeaker.name }} was addressing {% if lastDialogueTarget.UUID == player.UUID %}the player{% else %}{{ lastDialogueTarget.name }}{% endif %}. {% if lastDialogueTarget.UUID == player.UUID %}If it was a direct question, prefer silence. If it was a statement or comment, a companion may speak — but they should address {{ lastSpeaker.name }} or another companion, not the player.{% else %}{{ lastDialogueTarget.name }} is the natural next speaker if the exchange warrants a reply.{% endif %}
+{% if lastDialogueTarget.name %}- {{ lastSpeaker.name }} was addressing {% if lastDialogueTarget.UUID == player.UUID %}the player{% else %}{{ lastDialogueTarget.name }}{% endif %}. {% if lastDialogueTarget.UUID == player.UUID %}{% if playerTurn %}A companion who speaks now should address {{ lastSpeaker.name }} or another companion, not the player.{% else %}If it was a direct question, prefer silence. If it was a statement or comment, a companion may speak — but they should address {{ lastSpeaker.name }} or another companion, not the player.{% endif %}{% else %}{{ lastDialogueTarget.name }} is the natural next speaker if the exchange warrants a reply.{% endif %}
 {% endif %}- **No meta-commentary about silence** — Never select an NPC to comment on the player not talking, to urge the player to speak, or to narrate the waiting. NPCs do not have awareness that "the player is taking too long to respond" — they simply wait.
 - Regular NPCs cannot hear Virtual NPCs. Do not select an NPC to respond directly to a Virtual NPC.
 - Virtual NPCs may be selected as speaker but may NOT be selected as a target unless the speaker is also a Virtual NPC.
@@ -76,14 +117,17 @@ Do NOT choose silence when:
 {% for candidate in candidateDialogues %}
 {% if candidate.UUID and candidate.UUID != 0 %}
 {% set cinfo = decnpc(candidate.UUID) %}
+{% set guidance = render_character_profile("interject_inline", candidate.UUID) %}
+{% set words = guidance %}{% for space in [" ", "\n", "\r", "\t"] %}{% set words = replace(words, space, "") %}{% endfor %}
+{% if words == "" or contains(guidance, "[list conversation triggers") %}{% set guidance = "none given; speaks only when addressed" %}{% if openLine %}{% set guidance = "none given" %}{% endif %}{% endif %}
 {% if cinfo.isVirtual %}
 {{ candidate.id }}. **{{ cinfo.name }}**{% if cinfo.isVirtualPrivate %} (Virtual NPC){% endif %}
    - {{ render_character_profile("short_inline", candidate.UUID) }}
-   - **Interjection**: {{ render_character_profile("interject_inline", candidate.UUID) }}
+   - **Interjection**: {{ guidance }}
 {% else %}
 {{ candidate.id }}. **{{ cinfo.name }}** ({{ cinfo.gender }} {{ cinfo.race }}, {{ units_to_meters(candidate.distance) }}m){% if tagCompanion and is_follower(candidate.UUID) %} **[COMPANION]**{% endif %}{% if tagEngaged and is_in_package(candidate.UUID, "SkyrimNet_PlayerFollowPackage") %} **[ENGAGED]**{% endif %}{% if tagInScene and ((is_plugin_loaded("SexLab.esm") and is_in_faction(candidate.UUID, "SexLabAnimatingFaction")) or (is_plugin_loaded("OStim.esp") and is_in_faction(candidate.UUID, "OStimExcitementFaction"))) %} **[IN SCENE]**{% endif %}
    - {{ render_character_profile("short_inline", candidate.UUID) }}
-   - **Interjection**: {{ render_character_profile("interject_inline", candidate.UUID) }}
+   - **Interjection**: {{ guidance }}
 {% endif %}
 {% endif %}
 {% endfor %}
@@ -105,7 +149,7 @@ Do NOT choose silence when:
 
 ### Examples
 - CORRECT: `Aela the Huntress>Lydia`
-{% if random < zerochance %}- CORRECT: `0`
+{% if maySilence %}- CORRECT: `0`
 {% endif %}- INCORRECT: `Aela the Huntress [Female Nord]>Lydia` (do not add gender and race)
 - INCORRECT: `Aela the Huntress to Lydia` (use ">" not "to")
 - INCORRECT: `**Aela the Huntress**>**Lydia**` (no asterisks)
@@ -114,5 +158,5 @@ Do NOT choose silence when:
 - INCORRECT: `Aela the Huntress>Lydia (because of context)` (no commentary)
 
 IMPORTANT: Do NOT select {{ lastSpeaker.name }} as speaker!
-Output format:{% if random < zerochance %} `0` or {% endif %} `[Name]>[target]`
+Output format:{% if maySilence %} `0` or {% endif %} `[Name]>[target]`
 [ end user ]

@@ -13,10 +13,15 @@ Prompts are `.prompt` files that:
 **Key directories:**
 - `prompts/` - Main prompt files (dialogue_response, player_thoughts, etc.)
 - `prompts/submodules/character_bio/` - Character biography components
-- `prompts/submodules/system_head/` - System prompt components
-- `prompts/submodules/guidelines/` - Roleplay guidelines
-- `prompts/submodules/user_final_instructions/` - Final user instructions
+- `prompts/submodules/system_head/` - Who the character is and their world (cached: nothing that changes from turn to turn)
+- `prompts/submodules/guidelines/` - How to play the character and how to answer (cached, the same)
+- `prompts/submodules/scene/` - The present: the character's state, who they talk to, the place
+- `prompts/submodules/user_final_instructions/` - What is going on right now, and how to handle it
+- `prompts/submodules/task/` - The last message: what to write now
 - `prompts/components/` - Reusable component templates
+
+A folder is one position in the prompt. `prompts-and-decorators.md` describes the positions, the variables a file can
+check and the header rule; read it before choosing a folder.
 
 ---
 
@@ -44,10 +49,12 @@ Prompts are `.prompt` files that:
 | Goal | Prompt Location | Type |
 |------|-----------------|------|
 | Add mod status to character bio | `submodules/character_bio/` | Submodule |
-| Change how NPCs speak | `submodules/guidelines/` or main prompts | Submodule or Main |
-| Add conditional instructions | `submodules/user_final_instructions/` | Submodule |
+| Change how NPCs speak | `submodules/guidelines/` | Submodule |
+| Add instructions for a current situation | `submodules/user_final_instructions/` | Submodule |
+| Change what is asked at the very end | `submodules/task/`, with a check of `ask` | Submodule |
+| Say what an action does or when it is meant | `description` in the action's own file, not a prompt (`WORKFLOW_ACTIONS.md`) | Action |
 | Create entirely new feature | Main `prompts/` directory | Main prompt |
-| Modify system setup | `submodules/system_head/` | Submodule |
+| Add a lasting fact about the world | `submodules/system_head/`, numbered below `0100` | Submodule |
 
 ### Step 1.4: Explore Existing Prompts
 
@@ -493,15 +500,24 @@ Sometimes you WANT whitespace. Don't over-trim:
 [ system ]
 System instructions here.
 {{ render_subcomponent("system_head", "full") }}
+{{ render_subcomponent("guidelines", "full") }}
 [ end system ]
 
 {{ render_template("components\\event_history") }}
 
 [ user ]
 User/context information here.
+{{ render_subcomponent("scene", "full", {"stable_split": true}) }}
 {{ render_subcomponent("user_final_instructions", "full") }}
 [ end user ]
+
+[ user ]
+{{ render_subcomponent("task", "full", {"ask": "reply"}) }}
+[ end user ]
 ```
+
+A copy of a shipped dialogue, thought or diary prompt must keep the shipped file's first line, `{# layout: 2 #}`, or it is
+not used. See "If your plugin ships a whole prompt" in `prompts-and-decorators.md`.
 
 ### Step 5.2: Submodule Prompts (Character Bio, etc.)
 
@@ -805,6 +821,10 @@ As a senior member, {{ actor.subjectivePronoun }} carries the weight of leadersh
 | `player_subjective_pronoun` etc. | All prompts | Player pronouns (`subjective`, `objective`, `possessive`, `reflexive`) |
 | `actorUUID` | Character bio submodules | Actor being described |
 | `render_mode` | Submodules | Current render mode |
+| `ask` | `submodules/task/` | The prompt being built: `reply`, `player_line`, `player_thought`, `npc_thought`. Read it as `default(ask, "")` |
+| `detail` | Submodules | `full` or `lean`, the length wanted. Read it as `default(detail, "full")` |
+| `actions_v2_enabled` | NPC replies | Whether this character can act, so that the reply ends with a `<game_action>` tag. Read it as `default(actions_v2_enabled, false)` |
+| `action_menu` / `eligible_actions` | NPC replies, in `submodules/task/` and `submodules/user_final_instructions/` only | The actions in the menu of this turn. See "Text about actions" in `prompts-and-decorators.md` |
 | `location` | All prompts | Player's current location name |
 | `is_indoors` | All prompts | Whether the player is in an interior |
 | `gameTime` / `currentTime` | All prompts | In-game date/time string / real clock time |
@@ -826,6 +846,9 @@ As a senior member, {{ actor.subjectivePronoun }} carries the weight of leadersh
 - [ ] Wrote template with proper conditionals
 - [ ] Handled different render modes if needed
 - [ ] **Did NOT use section markers in submodules**
+- [ ] **Nothing that changes from turn to turn in `system_head/` or `guidelines/`** (`action_menu` and `eligible_actions` do)
+- [ ] No text about an `ACTION:` line: a reply names its action in a `<game_action>` tag
+- [ ] Headers in submodules are `##` or lower
 - [ ] **Validated with `validate_prompt`**
 - [ ] Reviewed final content with user
 
