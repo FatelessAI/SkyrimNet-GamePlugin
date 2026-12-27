@@ -76,6 +76,11 @@ What does this mean to you? How does it relate to your situation?
 ## React to Combat
 Think about how this fight feels—the fear or fury, the pain, what drives survival.
 
+{% elif triggeringEvent and triggeringEvent.type == "sleep_stop" %}
+## React to Waking
+{{ format_event(triggeringEvent, "verbose") }}
+You feel the way your current state says you do. What is the first thing on your mind?
+
 {% elif triggeringEvent and triggeringEvent.type %}
 ## React to Event
 {{ format_event(triggeringEvent, "verbose") }}
