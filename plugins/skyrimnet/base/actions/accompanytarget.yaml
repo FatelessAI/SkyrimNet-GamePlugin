@@ -2,7 +2,7 @@ version: 2
 name: AccompanyTarget
 label: follow along
 summary: "Start following and travelling with {{ player.name }} right now."
-description: "Start accompanying {{ player.name }}. Only use this when you are sure that you want to stop what you're doing and follow {{ player.name }} to another location, and {{ player.name }} has specifically requested it."
+description: "Use when the speaker goes along with {{ player.name }} in this line: they say yes when asked, offer and come, or decide to come unasked, also when they walk ahead on a way the two go together. Not for talk of travelling some other time, a condition still to be met, sending {{ player.name }} off alone, or hunting them down as an enemy."
 category: follower
 risk: normal
 group: follower_state
