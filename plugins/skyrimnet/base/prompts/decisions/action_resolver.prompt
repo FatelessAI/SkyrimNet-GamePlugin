@@ -10,7 +10,8 @@
 {% set _audit_none = false %}
 {% if exists("audit_explicit_none") and audit_explicit_none %}{% set _audit_none = true %}{% endif %}
 
-[ state speaker ]
+{# SkyrimNet sends the state sorted by name. This name puts the speaker before the exchange and the history. #}
+[ state about_speaker ]
 {% if exists("speaker_text") and speaker_text != "" %}
 {{ speaker_text }}
 {% else if exists("npc") and existsIn(npc, "UUID") and npc.UUID != 0 %}
