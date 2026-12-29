@@ -4,4 +4,4 @@ area: Dialogue
 kind: fix
 credit: [WingedGuardian]
 ---
-"I meant Ysolda" now gets an answer from Ysolda, and "Which of you two can heal?" from the one who can, whoever you look at.
+After "I meant Ysolda", Ysolda is now more likely to answer. Name two NPCs and ask who can heal, and the one whose role fits is favored.
