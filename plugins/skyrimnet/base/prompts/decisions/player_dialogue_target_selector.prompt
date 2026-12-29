@@ -11,11 +11,16 @@
    There is no none option: someone always answers the player. When the game gets no usable answer, the
    NPC in the crosshair answers, else the nearest one. The crosshair target leads decision_speakers.
 
+   get_speaker_selector_settings().playerTargetMode orders the rules: look_first (default, and when the game has
+   no such setting) or conversation_first, where a follow-up stays with the last speaker and a line put to
+   everyone goes to the group before the look counts.
+
    A criterion is one line; profiles and other multi-line decorators belong in the state blocks. #}
 {% set ss = get_speaker_selector_settings() %}
 {% set tagCompanion = ss.tagCompanion %}
 {% set tagEngaged = ss.tagEngaged %}
 {% set tagInScene = ss.tagInScene %}
+{% set conversationFirst = existsIn(ss, "playerTargetMode") and ss.playerTargetMode == "conversation_first" %}
 {% set lookedAtUUID = 0 %}
 {% if crosshairTarget and crosshairTarget.UUID %}
 {% set lookedAtUUID = crosshairTarget.UUID %}
@@ -64,12 +69,21 @@ Tags: {% if tagCompanion %}[COMPANION] travels with {{ player.name }}. {% endif 
 
 [ question target choice ]
 Decide who {{ player.name }} is speaking to in `player_line`, and so who answers. Each option names the person addressed and who they then speak to.
+{% if conversationFirst %}
+When {{ player.name }} says the words before were meant for somebody else ("I meant Ysolda", "I wasn't asking you, I was asking the smith"), that person answers, not the one marked [LOOKED AT]. A name: a person the line speaks to by name or clear reference answers, also when the line first acknowledges someone else and then turns to them ("Very good. And you, ...?"). Speech recognition may misspell a name: where the line calls someone, a word that sounds like the name of one person in `nearby` is that person's name. An ordinary word that fits the sentence is not a name. Someone the line only talks about, asks others about, or asks another person to speak to is not the person addressed; someone who is given the word is ("let Ralof start"). When the line turns from one person to another, the one asked to respond now answers. When it asks several people at once, choose the one whose role or knowledge fits what is asked, else the one named first.
+When {{ player.name }} wants to hear from other people than the one who just spoke ("What do the others say?", "Somebody else, please"), choose one of those others, even if someone else is marked [LOOKED AT]. Asking one person about other people keeps the usual rule. A line put to everyone ("anyone", "anyone else", "what do you all think", "any thoughts", "any questions for him?") is for the group. This holds also when it first acknowledges the person who just spoke: "Very good. Anyone else?" asks the others, not the person who just spoke. `nearby` describes everyone in earshot: choose the person whose role, knowledge or part in the matter gives them the most to say, prefer someone other than the person who just spoke, and do not choose a person only because {{ player.name }} is facing them.
+For a line to one person with no clear address, start with the person marked [LOOKED AT] in `looking_at`. Keep the previous speaker when {{ player.name }} answers their question, accepts or refuses their offer, or asks them to clarify it. Asking for a separate opinion or inviting another person to join is addressed to the person marked [LOOKED AT], even when the topic stays the same. Use `recent_dialogue` to tell whose answer is needed now. A question another person can answer for themselves goes to the person {{ player.name }} is looking at, even on the same subject. If nobody is marked, continue the current exchange. Choose someone who can reply.
+With no one marked and no exchange under way, prefer the person whose role the line fits, then someone close by over someone far away. A remark plainly meant for the people traveling with {{ player.name }} goes to a companion.
+{% else %}
 `looking_at` is who {{ player.name }} is facing, and it is the strongest sign of who is addressed. The person marked [LOOKED AT] answers, even if {{ player.name }} was just talking to someone else, unless the line names or clearly refers to somebody else, or they cannot reply. Turning to look at someone is how {{ player.name }} turns to speak to them.
 `recent_dialogue` is the conversation so far, oldest first. `last_exchange` says who was talking to whom a moment ago: when no one is marked [LOOKED AT], a line that continues that exchange (a reply, thanks, an answer to a question, a follow-up) is for the person {{ player.name }} was just dealing with.
 `nearby` describes everyone in earshot and how far away they are. A name or clear reference in the line decides it. Otherwise the person marked [LOOKED AT] answers. With no one marked, prefer the person in the ongoing exchange, then the person whose role the line fits, then someone close by over someone far away. A remark plainly meant for the people traveling with {{ player.name }} goes to a companion.
+{% endif %}
 A virtual NPC has no body: choose one only when the line names it or plainly answers what it just said. Having spoken last does not make {{ player.name }}'s next line for it.
 Choose an option where the person addressed speaks to another NPC only when {{ player.name }} asks them to talk to, ask or tell that NPC something.
+{% if not conversationFirst %}
 When no one is marked [LOOKED AT], a line with no name in it that follows an exchange is for the person in that exchange. When the line could be for several people, choose the person marked [LOOKED AT], else whoever it most likely addresses.
+{% endif %}
 [ criteria ]
 {% for p in decision_pairs %}
 {% set pv = false %}{% for s in decision_speakers %}{% if s.UUID == p.speakerUUID and s.isVirtual %}{% set pv = true %}{% endif %}{% endfor %}
