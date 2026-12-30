@@ -45,7 +45,8 @@ Rules:
 
 [ user ]
 ## Speaker & Scene
-- Speaker: {% if exists("speaker_text") and speaker_text != "" %}{{ speaker_text }}{% else %}{{ _spk_name }}{% endif %}
+- Speaker: {% if exists("speaker_text") and speaker_text != "" %}{{ speaker_text }}{% else if exists("npc") and existsIn(npc, "UUID") and npc.UUID != 0 %}{% set _spk = decnpc(npc.UUID) %}{{ _spk.name }}, {{ _spk.gender }} {{ _spk.race }}.
+{{ render_character_profile("short_inline", npc.UUID) }}{% else %}{{ _spk_name }}{% endif %}
 - Location: {% if exists("location_text") and location_text != "" %}{{ location_text }}{% else if exists("location") %}{{ location }}{% else %}Unknown{% endif %}
 
 ## Recent History
